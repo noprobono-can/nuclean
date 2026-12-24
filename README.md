@@ -1,6 +1,6 @@
 # NUCLEAN
 
-Küçük modüler reaktör (SMR) teknolojisi için bilgi platformu. Haber akışı, şirket ve kurum kataloğu, akademik kaynaklar, temel belgeler, asistan ve tesis simülatörü aynı çalışma alanında toplanır.
+Küçük modüler reaktör (SMR) teknolojisi için bilgi platformu. Haber akışı, şirket ve kurum kataloğu, akademik kaynaklar, temel belgeler ve tesis simülatörü aynı çalışma alanında toplanır.
 
 Renk skalası [nuclean.com.tr](https://www.nuclean.com.tr/) kimliğine göredir: gece laciverti zemin, camgöbeği, zümrüt ve menekşe vurgular.
 
@@ -35,7 +35,6 @@ Uygulama Streamlit Community Cloud üzerinde `app.py` ile çalışır. Yayın i�
 - Akademik ve teknik kaynaklar
 - Temel kaynaklar
 - Tesis simülatörü: teknoloji ailesi, yerleşim, takvim, ekonomi, 3B ikiz
-- Asistan
 - Ayarlar ve hesap
 
 Tesis simülatörü `static/simulator/` altındadır. Kaynak kopya, masaüstündeki SMR tesis simülatörü çalışmasından alınmıştır.

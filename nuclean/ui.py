@@ -19,8 +19,7 @@ from nuclean.auth import (
     set_password,
     authenticate,
 )
-from nuclean.brand import asset, logo_lockup
-from nuclean.chat import answer
+from nuclean.brand import logo_lockup
 from nuclean.config import ROLE_META, simulator_origin
 from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, SOURCES
 from nuclean.i18n import lang, loc, t
@@ -71,17 +70,27 @@ def _entity_photo(url: str, news: pd.DataFrame | None = None, hint: str = "") ->
     return ""
 
 
+def _set_lang(code: str) -> None:
+    st.session_state["lang"] = code
+    for key in list(st.session_state):
+        if str(key).startswith(("news_region", "news_group", "co_type")):
+            st.session_state.pop(key, None)
+    st.rerun()
+
+
 def render_login() -> None:
     inject_css()
-    _, lang_tr, lang_en = st.columns([6.4, 0.8, 0.8])
+    brand, _, lang_tr, lang_en = st.columns([4.4, 4.0, 0.52, 0.52], vertical_alignment="center")
+    with brand:
+        st.markdown(f'<div class="nuc-brand login-brand">{logo_lockup()}</div>', unsafe_allow_html=True)
     with lang_tr:
-        if st.button("TR", width="stretch"):
-            st.session_state["lang"] = "tr"
-            st.rerun()
+        st.markdown('<span class="nuc-lang nuc-lang-tr"></span>', unsafe_allow_html=True)
+        if st.button("TR", key="login_tr", type="primary" if lang() == "tr" else "secondary"):
+            _set_lang("tr")
     with lang_en:
-        if st.button("EN", width="stretch"):
-            st.session_state["lang"] = "en"
-            st.rerun()
+        st.markdown('<span class="nuc-lang nuc-lang-en"></span>', unsafe_allow_html=True)
+        if st.button("EN", key="login_en", type="primary" if lang() == "en" else "secondary"):
+            _set_lang("en")
     left, right = st.columns([1.08, 0.92], gap="large")
     with left:
         st.markdown(
@@ -110,61 +119,42 @@ def render_login() -> None:
 
 def _header(stats: dict) -> None:
     user = current_user()
-    st.markdown(
-        f"""
-<div class="nuc-top">
-  {logo_lockup()}
-  <div class="nuc-meta">{html.escape(t("app_sub"))}<br>{html.escape(user.get("username",""))} · {html.escape(stats.get("updated",""))}<br>{stats.get("active_sources",0)}/{stats.get("total_sources",0)} {html.escape(t("ok_sources"))}</div>
-</div>
-""",
-        unsafe_allow_html=True,
-    )
-    c1, c2, c3, c4 = st.columns([5, 1, 1, 1])
-    with c2:
-        if st.button("TR", key="hdr_tr", width="stretch"):
-            st.session_state["lang"] = "tr"
-            st.rerun()
-    with c3:
-        if st.button("EN", key="hdr_en", width="stretch"):
-            st.session_state["lang"] = "en"
-            st.rerun()
-    with c4:
-        if st.button(t("logout"), key="hdr_out", width="stretch"):
+    brand, meta, lang_tr, lang_en, sign_out = st.columns([2.6, 3.3, 0.42, 0.42, 1.2], vertical_alignment="center")
+    with brand:
+        st.markdown(f'<div class="nuc-brand">{logo_lockup()}</div>', unsafe_allow_html=True)
+    with meta:
+        st.markdown(
+            f'<div class="nuc-meta"><span>{html.escape(t("app_sub"))}</span>'
+            f'<span>{html.escape(user.get("username", ""))}</span>'
+            f'<span>{html.escape(stats.get("updated", ""))}</span>'
+            f'<span>{stats.get("active_sources", 0)}/{stats.get("total_sources", 0)} {html.escape(t("ok_sources"))}</span></div>',
+            unsafe_allow_html=True,
+        )
+    with lang_tr:
+        st.markdown('<span class="nuc-lang nuc-lang-tr"></span>', unsafe_allow_html=True)
+        if st.button("TR", key="hdr_tr", type="primary" if lang() == "tr" else "secondary"):
+            _set_lang("tr")
+    with lang_en:
+        st.markdown('<span class="nuc-lang nuc-lang-en"></span>', unsafe_allow_html=True)
+        if st.button("EN", key="hdr_en", type="primary" if lang() == "en" else "secondary"):
+            _set_lang("en")
+    with sign_out:
+        st.markdown('<span class="nuc-logout"></span>', unsafe_allow_html=True)
+        if st.button(t("logout"), key="hdr_out"):
             logout()
             st.rerun()
 
 
 def _hero(stats: dict) -> None:
-    total = int(stats.get("total_sources", 0))
-    active = int(stats.get("active_sources", 0))
-    coverage = max(0, min(100, round(active / total * 100))) if total else 0
     st.markdown(
         f"""
 <section class="site-hero">
   <div class="site-hero-copy">
-    {logo_lockup(size="hero")}
-    <div class="edition-label">{html.escape(t("hero_brand"))}</div>
+    <div class="edition-label">{html.escape(t("hero_kicker"))}</div>
     <h1>{html.escape(t("hero_title"))}</h1>
     <p>{html.escape(t("hero_lead"))}</p>
     <a class="intel-action" href="#main-tabs">{html.escape(t("hero_cta"))}</a>
   </div>
-</section>
-<div class="visual-grid">
-  <article class="visual-card"><img src="{asset("misyon.jpg")}" alt=""><div><strong>{html.escape(t("visual_smr"))}</strong><p>{html.escape(t("visual_smr_lead"))}</p></div></article>
-  <article class="visual-card"><img src="{asset("vizyon.jpg")}" alt=""><div><strong>{html.escape(t("visual_data"))}</strong><p>{html.escape(t("visual_data_lead"))}</p></div></article>
-  <article class="visual-card"><img src="{asset("nuclear-bg-hero.jpg")}" alt=""><div><strong>{html.escape(t("visual_future"))}</strong><p>{html.escape(t("visual_future_lead"))}</p></div></article>
-</div>
-<section class="intel-hero">
-  <div class="intel-copy">
-    <div class="edition-label">{html.escape(t("hero_kicker"))}</div>
-    <p>{html.escape(t("hero_lead"))}</p>
-  </div>
-  <aside class="coverage-panel">
-    <div class="edition-label">{html.escape(t("sources"))}</div>
-    <div class="coverage-number">{total}<span>{html.escape(t("sources"))}</span></div>
-    <div>{html.escape(t("ok_sources"))} <b>{active}/{total}</b> · {coverage}%</div>
-    <div class="coverage-bar"><span style="width:{coverage}%"></span></div>
-  </aside>
 </section>
 <div class="intel-stats">
   <div><span>{html.escape(t("library"))}</span><strong>{int(stats.get("total_records",0)):,}</strong></div>
@@ -201,21 +191,11 @@ def _highlights(news: pd.DataFrame) -> None:
     )
 
 
-def _heading(title: str, desc: str, number: str) -> None:
-    st.markdown(
-        f'<section class="section-banner"><div>'
-        f'<div class="workspace-eyebrow">NUCLEAN / {number}</div>'
-        f"<h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p></div></section>",
-        unsafe_allow_html=True,
-    )
-
-
 def _restricted() -> None:
     st.warning(f"{t('restricted')} {t('restricted_hint')} ({t('current_plan')}: {current_role()})")
 
 
 def render_news(news: pd.DataFrame) -> None:
-    _heading(t("tab_news"), t("news_desc"), "01")
     if st.button(t("refresh"), key="news_refresh"):
         with st.spinner(t("refresh")):
             refresh_news()
@@ -227,9 +207,9 @@ def render_news(news: pd.DataFrame) -> None:
     regions = [t("all")] + sorted({str(x) for x in news["region"].dropna().unique()})
     groups = [t("all")] + sorted({str(x) for x in news["group"].dropna().unique()})
     with c1:
-        region = st.selectbox(t("region"), regions, key="news_region")
+        region = st.selectbox(t("region"), regions, key=f"news_region_{lang()}")
     with c2:
-        group = st.selectbox(t("topic"), groups, key="news_group")
+        group = st.selectbox(t("topic"), groups, key=f"news_group_{lang()}")
     with c3:
         keyword = st.text_input(t("search"), key="news_kw")
     frame = news.copy()
@@ -282,9 +262,8 @@ def render_news(news: pd.DataFrame) -> None:
 
 
 def render_companies(news: pd.DataFrame) -> None:
-    _heading(t("tab_companies"), t("companies_desc"), "02")
     q = st.text_input(t("search"), key="co_q")
-    kind = st.selectbox(t("topic"), [t("all")] + sorted({loc(c, "type") for c in COMPANIES}), key="co_type")
+    kind = st.selectbox(t("topic"), [t("all")] + sorted({loc(c, "type") for c in COMPANIES}), key=f"co_type_{lang()}")
     for row in COMPANIES:
         if kind != t("all") and loc(row, "type") != kind:
             continue
@@ -306,7 +285,6 @@ def render_companies(news: pd.DataFrame) -> None:
 
 
 def render_academic(news: pd.DataFrame) -> None:
-    _heading(t("tab_academic"), t("academic_desc"), "03")
     if not is_pro_or_above():
         _restricted()
         return
@@ -343,7 +321,6 @@ def render_academic(news: pd.DataFrame) -> None:
 
 
 def render_sources(news: pd.DataFrame) -> None:
-    _heading(t("tab_sources"), t("sources_desc"), "04")
     if not is_pro_or_above():
         _restricted()
         return
@@ -363,7 +340,6 @@ def render_sources(news: pd.DataFrame) -> None:
 
 
 def render_simulator() -> None:
-    _heading(t("tab_sim"), t("sim_desc"), "05")
     st.caption(t("disclaimer"))
     origin = simulator_origin()
     b1, b2, b3 = st.columns(3)
@@ -376,19 +352,7 @@ def render_simulator() -> None:
     components.iframe(f"{origin}/index.html?embed=1", height=1400, scrolling=True)
 
 
-def render_chat() -> None:
-    _heading(t("tab_chat"), t("chat_desc"), "06")
-    if not is_pro_or_above():
-        _restricted()
-        return
-    question = st.text_area(t("ask"), key="chat_q", height=90)
-    if st.button(t("send"), type="primary"):
-        st.markdown(answer(question))
-
-
 def render_settings(news: pd.DataFrame) -> None:
-    title = t("tab_settings") if is_admin() else t("tab_account")
-    _heading(title, t("settings_desc"), "07")
     user = current_user()
     meta = ROLE_META.get(current_role(), {"label": current_role(), "color": "#94a3b8"})
     st.markdown(f"**{user.get('username','')}** · {meta['label']}")
@@ -417,7 +381,7 @@ def render_settings(news: pd.DataFrame) -> None:
                 else:
                     st.error(msg)
         if not news.empty:
-            st.caption(f"{len(unique_news(news))} kayıt")
+            st.caption(f"{len(unique_news(news))} {t('articles')}")
 
 
 def render_main() -> None:
@@ -440,7 +404,6 @@ def render_main() -> None:
         t("tab_academic"),
         t("tab_sources"),
         t("tab_sim"),
-        t("tab_chat"),
         t("tab_settings") if is_admin() else t("tab_account"),
     ]
     rendered = st.tabs(tabs)
@@ -455,6 +418,4 @@ def render_main() -> None:
     with rendered[4]:
         render_simulator()
     with rendered[5]:
-        render_chat()
-    with rendered[6]:
         render_settings(news)

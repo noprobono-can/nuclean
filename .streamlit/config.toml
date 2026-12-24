@@ -12,8 +12,8 @@ fastReruns = true
 
 [theme]
 base = "dark"
-primaryColor = "#06b6d4"
-backgroundColor = "#0f172a"
-secondaryBackgroundColor = "#0f172a"
+primaryColor = "#0f766e"
+backgroundColor = "#0b1220"
+secondaryBackgroundColor = "#121a2b"
 textColor = "#f8fafc"
 font = "sans serif"
