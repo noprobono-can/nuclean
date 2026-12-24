@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import streamlit as st
 
 from nuclean.auth import init_users
+from nuclean.brand import page_icon
 from nuclean.config import SIMULATOR_DIR, SIMULATOR_PORT, is_cloud
 from nuclean.ui import render_login, render_main
 
@@ -39,7 +40,7 @@ def ensure_local_simulator() -> None:
 def main() -> None:
     st.set_page_config(
         page_title="NUCLEAN · SMR bilgi platformu",
-        page_icon="◉",
+        page_icon=page_icon(),
         layout="wide",
         initial_sidebar_state="collapsed",
     )

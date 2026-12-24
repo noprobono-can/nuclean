@@ -9,6 +9,9 @@
     #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     header { position: absolute; top: 18px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 16px; pointer-events: none; }
     .brand { pointer-events: auto; }
+    .brand .logo-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .brand img.logo-circle { height: 36px; width: auto; }
+    .brand img.logo-word { height: 30px; width: auto; }
     .brand a { color: #67e8f9; font-size: 12px; text-decoration: none; }
     .brand strong { display: block; margin-top: 4px; font-size: 22px; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
     .brand span { display: block; margin-top: 4px; max-width: 560px; color: #f3f6f1; font-size: 13px; text-shadow: 0 1px 10px rgba(0,0,0,.45); }
@@ -38,6 +41,10 @@
   <header>
     <div class="brand">
       <a href="index.html">Simülatöre dön</a>
+      <div class="logo-row">
+        <img class="logo-circle" src="brand/nuclean_circle_fine.png" alt="NUCLEAN" />
+        <img class="logo-word" src="brand/nuclean_text_logo.png" alt="NUCLEAN" />
+      </div>
       <strong>Mobil mikroreaktör ikizi</strong>
       <span>Project Pele kamuya açık taşıma kavramı · dört adet 20 ft ISO konteyner · kamyon konuşlanması</span>
     </div>

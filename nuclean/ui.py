@@ -19,6 +19,7 @@ from nuclean.auth import (
     set_password,
     authenticate,
 )
+from nuclean.brand import asset, logo_lockup
 from nuclean.chat import answer
 from nuclean.config import ROLE_META, simulator_origin
 from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, COUNTRIES, SOURCES
@@ -53,14 +54,8 @@ def render_login() -> None:
     with left:
         st.markdown(
             f"""
-<section class="login-intro">
-  <div class="nuc-brand" style="margin-bottom:18px;">
-    <div class="nuc-mark" aria-hidden="true"></div>
-    <div>
-      <div class="nuc-word">NUCLEAN</div>
-      <div class="nuc-sub">Nuclear Innovation</div>
-    </div>
-  </div>
+<section class="login-hero">
+  {logo_lockup(size="hero")}
   <div class="edition-label">{html.escape(t("login_kicker"))}</div>
   <h1>{html.escape(t("login_title"))}</h1>
   <p>{html.escape(t("login_lead"))}</p>
@@ -86,14 +81,8 @@ def _header(stats: dict) -> None:
     st.markdown(
         f"""
 <div class="nuc-top">
-  <div class="nuc-brand">
-    <div class="nuc-mark" aria-hidden="true"></div>
-    <div>
-      <div class="nuc-word">NUCLEAN</div>
-      <div class="nuc-sub">{html.escape(t("app_sub"))}</div>
-    </div>
-  </div>
-  <div class="nuc-meta">{html.escape(user.get("username",""))} · {html.escape(stats.get("updated",""))}<br>{stats.get("active_sources",0)}/{stats.get("total_sources",0)} {html.escape(t("ok_sources"))}</div>
+  {logo_lockup()}
+  <div class="nuc-meta">{html.escape(t("app_sub"))}<br>{html.escape(user.get("username",""))} · {html.escape(stats.get("updated",""))}<br>{stats.get("active_sources",0)}/{stats.get("total_sources",0)} {html.escape(t("ok_sources"))}</div>
 </div>
 """,
         unsafe_allow_html=True,
@@ -119,12 +108,24 @@ def _hero(stats: dict) -> None:
     coverage = max(0, min(100, round(active / total * 100))) if total else 0
     st.markdown(
         f"""
-<section class="intel-hero">
-  <div class="intel-copy">
-    <div class="edition-label">{html.escape(t("hero_kicker"))}</div>
+<section class="site-hero">
+  <div class="site-hero-copy">
+    {logo_lockup(size="hero")}
+    <div class="edition-label">{html.escape(t("hero_brand"))}</div>
     <h1>{html.escape(t("hero_title"))}</h1>
     <p>{html.escape(t("hero_lead"))}</p>
     <a class="intel-action" href="#main-tabs">{html.escape(t("hero_cta"))}</a>
+  </div>
+</section>
+<div class="visual-grid">
+  <article class="visual-card"><img src="{asset("misyon.jpg")}" alt=""><div><strong>{html.escape(t("visual_smr"))}</strong><p>{html.escape(t("visual_smr_lead"))}</p></div></article>
+  <article class="visual-card"><img src="{asset("vizyon.jpg")}" alt=""><div><strong>{html.escape(t("visual_data"))}</strong><p>{html.escape(t("visual_data_lead"))}</p></div></article>
+  <article class="visual-card"><img src="{asset("nuclear-bg-hero.jpg")}" alt=""><div><strong>{html.escape(t("visual_future"))}</strong><p>{html.escape(t("visual_future_lead"))}</p></div></article>
+</div>
+<section class="intel-hero">
+  <div class="intel-copy">
+    <div class="edition-label">{html.escape(t("hero_kicker"))}</div>
+    <p>{html.escape(t("hero_lead"))}</p>
   </div>
   <aside class="coverage-panel">
     <div class="edition-label">{html.escape(t("sources"))}</div>
@@ -166,10 +167,24 @@ def _highlights(news: pd.DataFrame) -> None:
     )
 
 
+_SECTION_ART = {
+    "01": "nuclear-bg-hero.jpg",
+    "02": "misyon.jpg",
+    "03": "vizyon.jpg",
+    "04": "nuclear-bg-hero.jpg",
+    "05": "misyon.jpg",
+    "06": "vizyon.jpg",
+    "07": "vizyon.jpg",
+    "08": "misyon.jpg",
+}
+
+
 def _heading(title: str, desc: str, number: str) -> None:
+    art = asset(_SECTION_ART.get(number, "nuclear-bg-hero.jpg"))
     st.markdown(
-        f'<header class="workspace-heading"><div class="workspace-eyebrow">NUCLEAN / {number}</div>'
-        f"<h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p></header>",
+        f'<section class="section-banner" style="background-image:url({art})"><div>'
+        f'<div class="workspace-eyebrow">NUCLEAN / {number}</div>'
+        f"<h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p></div></section>",
         unsafe_allow_html=True,
     )
 
@@ -230,12 +245,14 @@ def render_news(news: pd.DataFrame) -> None:
         if pd.notna(published):
             stamp = pd.Timestamp(published).tz_convert("Europe/Istanbul").strftime("%d.%m.%Y %H:%M")
         link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>' if url else title
+        thumb = asset("nuclean_circle_fine.png")
         st.markdown(
-            f'<article class="news-item">{link}<div class="news-meta">'
+            f'<article class="news-item"><img class="news-thumb" src="{thumb}" alt="">'
+            f'<div>{link}<div class="news-meta">'
             f'<span class="chip">{html.escape(str(row.get("region") or ""))}</span>'
             f'<span class="chip">{html.escape(str(row.get("group") or ""))}</span>'
             f'{html.escape(str(row.get("source") or ""))} · {html.escape(stamp)}</div>'
-            f'{f"<div class=\"news-summary\">{summary}</div>" if summary else ""}</article>',
+            f'{f"<div class=\"news-summary\">{summary}</div>" if summary else ""}</div></article>',
             unsafe_allow_html=True,
         )
     pdf = build_brief_pdf(frame.to_dict("records"))

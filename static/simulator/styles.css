@@ -39,6 +39,8 @@ button { cursor: pointer; }
 }
 .header-row { justify-content: space-between; gap: 16px; }
 .brand { display: flex; gap: 12px; align-items: center; }
+.brand .logo-circle { height: 40px; width: auto; display: block; }
+.brand .logo-word { height: 36px; width: auto; display: block; }
 .brand h1 { margin: 0; font-size: 22px; letter-spacing: 0.2px; }
 .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #0f172a; color: #22d3ee; border: 1px solid var(--line); }

@@ -9,7 +9,9 @@
     #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .veil { pointer-events: none; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,16,22,.42) 0%, transparent 18%), radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(8,14,18,.22) 100%); }
     header { position: absolute; top: 22px; left: 24px; right: 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; pointer-events: none; }
-    .brand { pointer-events: auto; }
+    .brand { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+    .brand img.logo-circle { height: 40px; width: auto; }
+    .brand img.logo-word { height: 34px; width: auto; }
     .brand strong { display: block; font-size: 22px; letter-spacing: .02em; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.45); }
     .brand span { display: block; margin-top: 4px; color: #f4f8fa; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 6px 18px rgba(0,0,0,.4); }
     #fit { pointer-events: auto; background: rgba(10,18,24,.55); color: #eef4f7; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 8px 14px; backdrop-filter: blur(10px); cursor: pointer; }
@@ -30,8 +32,12 @@
   <div class="veil"></div>
   <header>
     <div class="brand">
-      <strong>SMR kampüs yerleşimi</strong>
-      <span>Çok teknolojili SMR kampüsü · nükleer ada, soğutma ve şalt</span>
+      <img class="logo-circle" src="brand/nuclean_circle_fine.png" alt="NUCLEAN" />
+      <img class="logo-word" src="brand/nuclean_text_logo.png" alt="NUCLEAN" />
+      <div>
+        <strong>SMR kampüs yerleşimi</strong>
+        <span>Çok teknolojili SMR kampüsü · nükleer ada, soğutma ve şalt</span>
+      </div>
     </div>
     <button type="button" id="fit">Kampüs</button>
   </header>
