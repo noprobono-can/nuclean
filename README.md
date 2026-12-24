@@ -32,7 +32,7 @@ Uygulama Streamlit Community Cloud üzerinde `app.py` ile çalışır. Yayın i�
 
 - Haber akışı: IAEA, World Nuclear News, NucNet ve Google News kaynakları
 - Şirketler ve kurumlar
-- Akademik ve teknik kaynaklar
+- Akademik ve teknik kaynaklar ile SMR Ar-Ge çalışmaları
 - Temel kaynaklar
 - Tesis simülatörü: teknoloji ailesi, yerleşim, takvim, ekonomi, 3B ikiz
 - Ayarlar ve hesap

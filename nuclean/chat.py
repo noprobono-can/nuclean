@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, COUNTRIES, SOURCES
+from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, COUNTRIES, RESEARCH, SOURCES
 from nuclean.i18n import lang, loc
 
 
@@ -13,7 +13,7 @@ def _blob() -> list[tuple[str, str, str]]:
     for c in CATALOGUE:
         title = f"{loc(c, 'family')} · {c['design']}"
         rows.append((title, f"{c['mwe']} MWe, {c['mwt']} MWt. {loc(c, 'foot')}", ""))
-    for c in ACADEMIC + SOURCES:
+    for c in ACADEMIC + RESEARCH + SOURCES:
         rows.append((loc(c, "title"), loc(c, "summary"), c.get("url", "")))
     return rows
 

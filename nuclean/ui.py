@@ -19,9 +19,9 @@ from nuclean.auth import (
     set_password,
     authenticate,
 )
-from nuclean.brand import logo_lockup
+from nuclean.brand import asset, logo_lockup
 from nuclean.config import ROLE_META, simulator_origin
-from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, SOURCES
+from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, RESEARCH, SOURCES
 from nuclean.i18n import lang, loc, t
 from nuclean.media import clean_image_url, fill_page_images, page_image
 from nuclean.news import clear_news, dashboard_stats, load_news, plain_text, refresh_news, unique_news
@@ -45,9 +45,16 @@ def _photo(url: str) -> str:
 
 def _thumb(url: str, css: str) -> str:
     src = _photo(url)
+    fallback = ""
+    alt = ""
     if not src:
-        return ""
-    return f'<img class="{css}" src="{src}" alt="" referrerpolicy="no-referrer" loading="lazy">'
+        src = _photo(asset("nuclean_circle_fine.png"))
+        fallback = " thumb-logo"
+        alt = "NUCLEAN"
+    return (
+        f'<img class="{css}{fallback}" src="{src}" alt="{alt}" '
+        f'referrerpolicy="no-referrer" loading="lazy">'
+    )
 
 
 def _news_photo(row) -> str:
@@ -247,9 +254,8 @@ def render_news(news: pd.DataFrame) -> None:
             stamp = pd.Timestamp(published).tz_convert("Europe/Istanbul").strftime("%d.%m.%Y %H:%M")
         link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>' if url else title
         thumb = _thumb(_news_photo(row), "news-thumb")
-        card = "news-item" if thumb else "news-item no-thumb"
         st.markdown(
-            f'<article class="{card}">{thumb}'
+            f'<article class="news-item">{thumb}'
             f'<div class="news-body">{link}<div class="news-meta">'
             f'<span class="chip">{html.escape(str(row.get("region") or ""))}</span>'
             f'<span class="chip">{html.escape(str(row.get("group") or ""))}</span>'
@@ -273,12 +279,27 @@ def render_companies(news: pd.DataFrame) -> None:
         url = _safe_url(row.get("url", ""))
         link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(t("open"))}</a>' if url else ""
         thumb = _thumb(_entity_photo(url, news, row["name"]), "entity-thumb")
-        card = "entity-card" if thumb else "entity-card no-thumb"
         st.markdown(
-            f'<article class="{card}">{thumb}'
+            f'<article class="entity-card">{thumb}'
             f'<div class="entity-body"><strong>{html.escape(row["name"])}</strong>'
             f'<div class="news-meta"><span class="chip">{html.escape(loc(row, "type"))}</span>'
             f'<span class="chip">{html.escape(row["country"])}</span></div>'
+            f'<p>{html.escape(loc(row, "summary"))}</p>{link}</div></article>',
+            unsafe_allow_html=True,
+        )
+
+
+def _ref_cards(rows: list[dict], news: pd.DataFrame, *, news_fallback: bool = True) -> None:
+    for row in rows:
+        url = _safe_url(row.get("url", ""))
+        link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(t("open"))}</a>' if url else ""
+        photo = _entity_photo(url, news, row["org"]) if news_fallback else (page_image(url) if url else "")
+        thumb = _thumb(photo, "entity-thumb")
+        st.markdown(
+            f'<article class="entity-card">{thumb}'
+            f'<div class="entity-body"><strong>{html.escape(loc(row, "title"))}</strong>'
+            f'<div class="news-meta"><span class="chip">{html.escape(row["org"])}</span>'
+            f'<span class="chip">{html.escape(loc(row, "kind"))}</span></div>'
             f'<p>{html.escape(loc(row, "summary"))}</p>{link}</div></article>',
             unsafe_allow_html=True,
         )
@@ -288,19 +309,13 @@ def render_academic(news: pd.DataFrame) -> None:
     if not is_pro_or_above():
         _restricted()
         return
-    for row in ACADEMIC:
-        url = _safe_url(row.get("url", ""))
-        link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(t("open"))}</a>' if url else ""
-        thumb = _thumb(_entity_photo(url, news, row["org"]), "entity-thumb")
-        card = "entity-card" if thumb else "entity-card no-thumb"
-        st.markdown(
-            f'<article class="{card}">{thumb}'
-            f'<div class="entity-body"><strong>{html.escape(loc(row, "title"))}</strong>'
-            f'<div class="news-meta"><span class="chip">{html.escape(row["org"])}</span>'
-            f'<span class="chip">{html.escape(loc(row, "kind"))}</span></div>'
-            f'<p>{html.escape(loc(row, "summary"))}</p>{link}</div></article>',
-            unsafe_allow_html=True,
-        )
+    _ref_cards(ACADEMIC, news)
+    st.markdown(
+        f'<div class="workspace-heading"><h2>{html.escape(t("research_heading"))}</h2>'
+        f'<p>{html.escape(t("research_lead"))}</p></div>',
+        unsafe_allow_html=True,
+    )
+    _ref_cards(RESEARCH, news, news_fallback=False)
     st.dataframe(
         pd.DataFrame(
             [
@@ -328,9 +343,8 @@ def render_sources(news: pd.DataFrame) -> None:
         url = _safe_url(row.get("url", ""))
         link = f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(t("open"))}</a>' if url else ""
         thumb = _thumb(_entity_photo(url, news, row["org"]), "entity-thumb")
-        card = "entity-card" if thumb else "entity-card no-thumb"
         st.markdown(
-            f'<article class="{card}">{thumb}'
+            f'<article class="entity-card">{thumb}'
             f'<div class="entity-body"><strong>{html.escape(loc(row, "title"))}</strong>'
             f'<div class="news-meta"><span class="chip">{html.escape(row["org"])}</span>'
             f'<span class="chip">{html.escape(loc(row, "kind"))}</span></div>'
@@ -391,6 +405,7 @@ def render_main() -> None:
         fill_page_images(
             [row.get("url", "") for row in COMPANIES]
             + [row.get("url", "") for row in ACADEMIC]
+            + [row.get("url", "") for row in RESEARCH]
             + [row.get("url", "") for row in SOURCES]
         )
     stats = dashboard_stats(news, status)

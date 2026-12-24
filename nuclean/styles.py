@@ -141,6 +141,10 @@ div[data-testid="stHorizontalBlock"]:has(.nuc-brand) {{
 }}
 .brief-card {{ display: block; overflow: hidden; padding: 0; text-decoration: none; color: inherit !important; min-height: 0; }}
 .brief-card img, .brief-thumb {{ width: 100%; height: 132px; object-fit: cover; display: block; }}
+.brief-thumb.thumb-logo, .news-thumb.thumb-logo, .entity-thumb.thumb-logo {{
+  object-fit: contain; background: #0b1220; padding: 22px; box-sizing: border-box;
+}}
+.brief-thumb.thumb-logo {{ padding: 28px 36px; }}
 .brief-card .brief-body {{ padding: 14px 16px 16px; }}
 .brief-card:hover {{ border-color: rgba(125,211,252,0.4); }}
 .brief-meta {{ display: flex; justify-content: space-between; color: #7dd3fc; font-size: 0.72rem; }}
@@ -164,9 +168,6 @@ iframe[data-testid="stIFrame"] {{
 .news-thumb, .entity-thumb {{
   width: 100%; height: 100%; min-height: 124px; object-fit: cover; display: block;
   border: 0; border-radius: 0;
-}}
-.news-item.no-thumb, .entity-card.no-thumb {{
-  grid-template-columns: 1fr;
 }}
 .news-body, .entity-body {{ padding: 14px 16px; }}
 .news-item a, .entity-card a {{ color: var(--text) !important; text-decoration: none; font-weight: 600; }}

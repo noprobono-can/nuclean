@@ -32,6 +32,11 @@ _BAD_HINTS = (
     "google-analytics.com",
     "facebook.com/tr",
     "doubleclick.net",
+    "situation_in_ukraine",
+    "white-fallback",
+    "advert-banner",
+    "ad-banner",
+    "us_flag",
 )
 _GOOGLE_HEADERS = {
     **REQUEST_HEADERS,
