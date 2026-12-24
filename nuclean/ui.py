@@ -20,10 +20,10 @@ from nuclean.auth import (
     authenticate,
 )
 from nuclean.chat import answer
-from nuclean.config import ROLE_META, SIMULATOR_ORIGIN
+from nuclean.config import ROLE_META, simulator_origin
 from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, COUNTRIES, SOURCES
 from nuclean.i18n import lang, loc, t
-from nuclean.news import clear_news, dashboard_stats, load_news, refresh_news
+from nuclean.news import clear_news, dashboard_stats, load_news, plain_text, refresh_news
 from nuclean.pdf_report import build_brief_pdf
 from nuclean.styles import inject_css
 
@@ -40,38 +40,45 @@ def _safe_url(url: str) -> str:
 
 def render_login() -> None:
     inject_css()
-    lang_cols = st.columns([6, 1, 1])
-    with lang_cols[1]:
+    _, lang_tr, lang_en = st.columns([6.4, 0.8, 0.8])
+    with lang_tr:
         if st.button("TR", width="stretch"):
             st.session_state["lang"] = "tr"
             st.rerun()
-    with lang_cols[2]:
+    with lang_en:
         if st.button("EN", width="stretch"):
             st.session_state["lang"] = "en"
             st.rerun()
-    st.markdown(
-        f"""
-<div class="login-wrap">
-  <section class="login-intro">
-    <div class="edition-label">{html.escape(t("login_kicker"))}</div>
-    <h1>{html.escape(t("login_title"))}</h1>
-    <p>{html.escape(t("login_lead"))}</p>
-    <p class="nuc-sub">NUCLEAN · Nuclear Innovation</p>
-  </section>
-</div>
+    left, right = st.columns([1.08, 0.92], gap="large")
+    with left:
+        st.markdown(
+            f"""
+<section class="login-intro">
+  <div class="nuc-brand" style="margin-bottom:18px;">
+    <div class="nuc-mark" aria-hidden="true"></div>
+    <div>
+      <div class="nuc-word">NUCLEAN</div>
+      <div class="nuc-sub">Nuclear Innovation</div>
+    </div>
+  </div>
+  <div class="edition-label">{html.escape(t("login_kicker"))}</div>
+  <h1>{html.escape(t("login_title"))}</h1>
+  <p>{html.escape(t("login_lead"))}</p>
+</section>
 """,
-        unsafe_allow_html=True,
-    )
-    with st.form("login_form"):
-        username = st.text_input(t("username"))
-        password = st.text_input(t("password"), type="password")
-        submitted = st.form_submit_button(t("sign_in"), type="primary")
-    if submitted:
-        user = authenticate(username, password)
-        if user:
-            login_user(user)
-            st.rerun()
-        st.error(t("login_fail"))
+            unsafe_allow_html=True,
+        )
+    with right:
+        with st.form("login_form"):
+            username = st.text_input(t("username"))
+            password = st.text_input(t("password"), type="password")
+            submitted = st.form_submit_button(t("sign_in"), type="primary", width="stretch")
+        if submitted:
+            user = authenticate(username, password)
+            if user:
+                login_user(user)
+                st.rerun()
+            st.error(t("login_fail"))
 
 
 def _header(stats: dict) -> None:
@@ -144,7 +151,7 @@ def _highlights(news: pd.DataFrame) -> None:
     cards = []
     for _, row in rows.iterrows():
         url = _safe_url(str(row.get("link") or ""))
-        title = html.escape(str(row.get("title") or ""))
+        title = html.escape(plain_text(str(row.get("title") or "")))
         source = html.escape(str(row.get("source") or ""))
         group = html.escape(str(row.get("group") or ""))
         tag = "a" if url else "article"
@@ -208,8 +215,16 @@ def render_news(news: pd.DataFrame) -> None:
         return
     for _, row in frame.iterrows():
         url = _safe_url(str(row.get("link") or ""))
-        title = html.escape(str(row.get("title") or ""))
-        summary = html.escape(str(row.get("summary") or "")[:280])
+        title_plain = plain_text(str(row.get("title") or ""))
+        summary_plain = plain_text(str(row.get("summary") or ""))
+        if summary_plain.lower().startswith(title_plain.lower()):
+            summary_plain = summary_plain[len(title_plain):].strip(" -–|")
+        title_key = "".join(ch for ch in title_plain.lower() if ch.isalnum())
+        summary_key = "".join(ch for ch in summary_plain.lower() if ch.isalnum())
+        if not summary_plain or summary_key.startswith(title_key[:48]) or title_key.startswith(summary_key[:48]):
+            summary_plain = ""
+        title = html.escape(title_plain)
+        summary = html.escape(summary_plain[:280])
         published = row.get("published_at")
         stamp = ""
         if pd.notna(published):
@@ -220,7 +235,7 @@ def render_news(news: pd.DataFrame) -> None:
             f'<span class="chip">{html.escape(str(row.get("region") or ""))}</span>'
             f'<span class="chip">{html.escape(str(row.get("group") or ""))}</span>'
             f'{html.escape(str(row.get("source") or ""))} · {html.escape(stamp)}</div>'
-            f'<div class="news-meta">{summary}</div></article>',
+            f'{f"<div class=\"news-summary\">{summary}</div>" if summary else ""}</article>',
             unsafe_allow_html=True,
         )
     pdf = build_brief_pdf(frame.to_dict("records"))
@@ -320,17 +335,18 @@ def render_sources() -> None:
 def render_simulator() -> None:
     _heading(t("tab_sim"), t("sim_desc"), "06")
     st.caption(t("disclaimer"))
+    origin = simulator_origin()
     b1, b2, b3 = st.columns(3)
     with b1:
-        st.link_button(t("sim_open"), f"{SIMULATOR_ORIGIN}/index.html")
+        st.link_button(t("sim_open"), f"{origin}/index.html")
     with b2:
-        st.link_button(t("sim_blend"), f"{SIMULATOR_ORIGIN}/smr-blend.html")
+        st.link_button(t("sim_blend"), f"{origin}/smr-blend.html")
     with b3:
-        st.link_button(t("sim_mobile"), f"{SIMULATOR_ORIGIN}/smr-mobil.html")
+        st.link_button(t("sim_mobile"), f"{origin}/smr-mobil.html")
     components.html(
         f"""
         <iframe
-          src="{SIMULATOR_ORIGIN}/index.html"
+          src="{origin}/index.html"
           title="NUCLEAN SMR simulator"
           style="width:100%;height:1160px;border:1px solid rgba(34,211,238,.22);border-radius:16px;background:#020617;"
         ></iframe>

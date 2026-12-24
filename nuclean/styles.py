@@ -9,6 +9,7 @@ CSS = """
 [data-testid="stStatusWidget"],
 [data-testid="stDecoration"],
 [data-testid="stToolbar"],
+[data-testid="stHeader"],
 section[data-testid="stSidebar"],
 [data-testid="stSidebarCollapsedControl"] {
   display: none !important;
@@ -45,7 +46,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 
 .block-container {
   max-width: 1400px !important;
-  padding-top: 0.8rem !important;
+  padding-top: 1.25rem !important;
   padding-left: 1.4rem !important;
   padding-right: 1.4rem !important;
 }
@@ -54,11 +55,12 @@ h1, h2, h3, h4, p, label, span, div { font-family: Inter, "Segoe UI", sans-serif
 
 .nuc-top {
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  padding: 8px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+  padding: 4px 0 16px; border-bottom: 1px solid var(--line); margin: 0 0 18px;
+  overflow: visible;
 }
-.nuc-brand { display: flex; align-items: center; gap: 12px; }
+.nuc-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nuc-mark {
-  width: 42px; height: 42px; border-radius: 50%;
+  width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%;
   border: 1.5px solid rgba(34,211,238,0.7);
   box-shadow: 0 0 18px rgba(6,182,212,0.35);
   display: grid; place-items: center; position: relative;
@@ -69,9 +71,8 @@ h1, h2, h3, h4, p, label, span, div { font-family: Inter, "Segoe UI", sans-serif
   position: absolute; right: 4px; bottom: 5px;
 }
 .nuc-word {
-  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.08em;
-  background: linear-gradient(90deg, #22d3ee, #34d399 55%, #a78bfa);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.25;
+  color: #67e8f9;
 }
 .nuc-sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
 .nuc-meta { color: var(--muted); font-size: 0.78rem; text-align: right; }
@@ -129,24 +130,32 @@ h1, h2, h3, h4, p, label, span, div { font-family: Inter, "Segoe UI", sans-serif
 }
 .news-item a { color: var(--text) !important; text-decoration: none; font-weight: 600; }
 .news-meta { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+.news-summary { color: #cbd5e1; font-size: 0.86rem; line-height: 1.45; margin-top: 8px; }
 .chip {
   display: inline-block; border: 1px solid var(--line); border-radius: 999px;
   padding: 2px 8px; font-size: 0.72rem; color: var(--cyan-2); margin-right: 6px;
 }
 
-.login-wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; margin-top: 8vh; }
-.login-intro, .login-card { padding: 28px; }
-.login-intro h1 { font-size: 2rem; line-height: 1.2; }
+.login-intro { padding: 28px; min-height: 340px; }
+.login-intro h1 { font-size: 2rem; line-height: 1.2; margin: 10px 0 12px; }
 .login-intro p { color: var(--muted); }
+div[data-testid="stForm"] {
+  background: rgba(15,23,42,0.88);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 22px 10px;
+  min-height: 340px;
+}
+div[data-testid="stHorizontalBlock"] { align-items: stretch; }
 
 div[data-testid="stTabs"] button { color: var(--muted) !important; }
 div[data-testid="stTabs"] button[aria-selected="true"] { color: var(--cyan-2) !important; }
 
-.stButton button, .stDownloadButton button {
+.stButton button, .stDownloadButton button, .stFormSubmitButton button {
   border-radius: 10px !important;
   border: 1px solid rgba(34,211,238,0.35) !important;
 }
-.stButton button[kind="primary"] {
+.stButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] {
   background: linear-gradient(90deg, #0891b2, #7c3aed) !important;
   border: 0 !important;
 }
@@ -154,7 +163,9 @@ div[data-testid="stTabs"] button[aria-selected="true"] { color: var(--cyan-2) !i
 iframe.nuc-sim { width: 100%; height: 1180px; border: 1px solid var(--line); border-radius: 16px; background: #020617; }
 
 @media (max-width: 900px) {
-  .intel-hero, .login-wrap, .brief-grid, .intel-stats { grid-template-columns: 1fr; }
+  .intel-hero, .brief-grid, .intel-stats { grid-template-columns: 1fr; }
+  .nuc-top { flex-direction: column; align-items: flex-start; }
+  .nuc-meta { text-align: left; }
 }
 </style>
 """

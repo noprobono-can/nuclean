@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import feedparser
 import pandas as pd
 import requests
+from bs4 import BeautifulSoup
 
 from nuclean.config import DISPLAY_TZ, NEWS_DB, REQUEST_HEADERS
 from nuclean.data import RSS_SOURCES
@@ -51,6 +52,11 @@ def init_news() -> None:
         )
 
 
+def plain_text(value: str) -> str:
+    text = BeautifulSoup(value or "", "html.parser").get_text(" ", strip=True)
+    return " ".join(text.split())
+
+
 def _parse_date(entry) -> datetime | None:
     for key in ("published", "updated"):
         raw = entry.get(key)
@@ -81,11 +87,13 @@ def _fetch_one(src: dict) -> tuple[dict, list[dict], str]:
         host = urlparse(src["url"]).netloc
         now = datetime.now(timezone.utc).isoformat()
         for entry in parsed.entries[:40]:
-            title = (entry.get("title") or "").strip()
+            title = plain_text(entry.get("title") or "")
             link = (entry.get("link") or "").strip()
             if not title or not link:
                 continue
-            summary = (entry.get("summary") or entry.get("description") or "").strip()
+            summary = plain_text(entry.get("summary") or entry.get("description") or "")
+            if summary.lower().startswith(title.lower()):
+                summary = summary[len(title):].strip(" -–|")
             published = _parse_date(entry)
             uid = f"{src['name']}|{link}"
             items.append(
@@ -152,6 +160,8 @@ def load_news(force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     if not news.empty:
         news["published_at"] = pd.to_datetime(news["published_at"], utc=True, errors="coerce")
         news = news.rename(columns={"group_name": "group"})
+        news["title"] = news["title"].fillna("").map(plain_text)
+        news["summary"] = news["summary"].fillna("").map(plain_text)
     return news, status
 
 

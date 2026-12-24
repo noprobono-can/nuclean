@@ -10,10 +10,12 @@ Bu bir lisans, güvenlik analizi veya işletme prosedürü aracı değildir. Sim
 
 ```
 py -3 -m pip install -r requirements.txt
-py -3 serve.py
+py -3 -m streamlit run app.py
 ```
 
 Tarayıcıda `http://localhost:8501` açılır. Tesis simülatörü `http://127.0.0.1:8502` üzerinden sunulur.
+
+Çevrimiçi yayın GitHub deposundan yapılır. Streamlit Community Cloud uygulamayı `app.py` ile çalıştırır. Simülatör GitHub Pages üzerinde yayınlanır: `https://noprobono-can.github.io/nuclean/`.
 
 İlk kurulumda yerel yönetici hesabı oluşur:
 

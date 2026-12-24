@@ -13,8 +13,19 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 PKG_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PKG_ROOT / "data"
 SIMULATOR_DIR = APP_ROOT / "static" / "simulator"
-USERS_DB = APP_ROOT / "nuclean_users.db"
-NEWS_DB = APP_ROOT / "nuclean_news_cache.db"
+
+
+def is_cloud() -> bool:
+    return bool(
+        os.environ.get("STREAMLIT_RUNTIME_ENV") == "cloud"
+        or os.environ.get("STREAMLIT_SHARING_MODE")
+        or Path("/mount/src").exists()
+    )
+
+
+_DATA_HOME = Path("/tmp") if is_cloud() else APP_ROOT
+USERS_DB = _DATA_HOME / "nuclean_users.db"
+NEWS_DB = _DATA_HOME / "nuclean_news_cache.db"
 
 DISPLAY_TZ = ZoneInfo("Europe/Istanbul") if ZoneInfo else timezone(timedelta(hours=3))
 
@@ -29,7 +40,17 @@ REQUEST_HEADERS = {
 DEFAULT_ADMIN_USER = os.environ.get("NUCLEAN_ADMIN_USER", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("NUCLEAN_ADMIN_PASSWORD", "nuclean")
 SIMULATOR_PORT = int(os.environ.get("NUCLEAN_SIM_PORT", "8502"))
-SIMULATOR_ORIGIN = f"http://127.0.0.1:{SIMULATOR_PORT}"
+PAGES_SIMULATOR_ORIGIN = os.environ.get(
+    "NUCLEAN_SIM_ORIGIN",
+    "https://noprobono-can.github.io/nuclean",
+).rstrip("/")
+
+
+def simulator_origin() -> str:
+    if is_cloud():
+        return PAGES_SIMULATOR_ORIGIN
+    return f"http://127.0.0.1:{SIMULATOR_PORT}"
+
 
 ROLE_META = {
     "admin": {"label": "Admin", "color": "#22d3ee"},
