@@ -31,6 +31,7 @@ button { cursor: pointer; }
 .app-header { padding: 14px 18px 8px; }
 .view-bar, .header-row, .toolbar, .plan-head, .side-tabs, .seg, .lang-switch, .view-switch { display: flex; align-items: center; gap: 8px; }
 .view-bar { justify-content: flex-end; margin-bottom: 10px; color: var(--muted); font-size: 12px; }
+html.embed .view-bar-label, html.embed .view-switch { display: none; }
 .view-switch button, .lang-switch button, .side-tabs button, .seg button, .toolbar button, .plan-zoom button {
   background: #1e293b; color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 10px;
 }

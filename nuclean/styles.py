@@ -166,12 +166,15 @@ h1, h2, h3, h4, p, label, span, div {{ font-family: Inter, "Segoe UI", sans-seri
 .brief-source {{ color: var(--muted); font-size: 0.78rem; }}
 
 .section-banner {{
-  overflow: hidden; margin: 0 0 16px; min-height: 148px;
-  background-size: cover; background-position: center;
+  overflow: hidden; margin: 0 0 16px;
+  background: #1e293b;
 }}
 .section-banner div {{
-  min-height: 148px; padding: 22px 24px;
-  background: linear-gradient(90deg, rgba(15,23,42,0.90), rgba(15,23,42,0.48));
+  padding: 22px 24px;
+}}
+iframe[data-testid="stIFrame"] {{
+  width: 100% !important; min-height: 1400px;
+  border: 1px solid var(--line); border-radius: 16px; background: #020617;
 }}
 .workspace-heading {{ margin: 8px 0 14px; }}
 .workspace-heading h2 {{ margin: 4px 0; }}

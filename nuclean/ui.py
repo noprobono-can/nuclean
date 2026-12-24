@@ -22,7 +22,7 @@ from nuclean.auth import (
 from nuclean.brand import asset, logo_lockup
 from nuclean.chat import answer
 from nuclean.config import ROLE_META, simulator_origin
-from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, COUNTRIES, SOURCES
+from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, SOURCES
 from nuclean.i18n import lang, loc, t
 from nuclean.media import clean_image_url, fill_page_images, page_image
 from nuclean.news import clear_news, dashboard_stats, load_news, plain_text, refresh_news
@@ -53,19 +53,6 @@ def _thumb(url: str, css: str) -> str:
 
 def _news_photo(row) -> str:
     return _safe_url(clean_image_url(str(row.get("image_url") or "")))
-
-
-def _first_news_photo(news: pd.DataFrame, region: str = "") -> str:
-    if news.empty or "image_url" not in news.columns:
-        return ""
-    frame = news
-    if region:
-        frame = news[news["region"] == region]
-    for _, row in frame.sort_values("published_at", ascending=False, na_position="last").iterrows():
-        photo = _news_photo(row)
-        if photo:
-            return photo
-    return ""
 
 
 def _entity_photo(url: str, news: pd.DataFrame | None = None, hint: str = "") -> str:
@@ -214,11 +201,9 @@ def _highlights(news: pd.DataFrame) -> None:
     )
 
 
-def _heading(title: str, desc: str, number: str, art: str = "") -> None:
-    safe_art = _photo(art).replace("'", "%27")
-    style = f" style=\"background-image:url('{safe_art}')\"" if art else ""
+def _heading(title: str, desc: str, number: str) -> None:
     st.markdown(
-        f'<section class="section-banner"{style}><div>'
+        f'<section class="section-banner"><div>'
         f'<div class="workspace-eyebrow">NUCLEAN / {number}</div>'
         f"<h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p></div></section>",
         unsafe_allow_html=True,
@@ -230,7 +215,7 @@ def _restricted() -> None:
 
 
 def render_news(news: pd.DataFrame) -> None:
-    _heading(t("tab_news"), t("news_desc"), "01", _first_news_photo(news))
+    _heading(t("tab_news"), t("news_desc"), "01")
     if st.button(t("refresh"), key="news_refresh"):
         with st.spinner(t("refresh")):
             refresh_news()
@@ -297,12 +282,7 @@ def render_news(news: pd.DataFrame) -> None:
 
 
 def render_companies(news: pd.DataFrame) -> None:
-    heading = ""
-    for row in COMPANIES:
-        heading = _entity_photo(row.get("url", ""), news, row["name"])
-        if heading:
-            break
-    _heading(t("tab_companies"), t("companies_desc"), "02", heading)
+    _heading(t("tab_companies"), t("companies_desc"), "02")
     q = st.text_input(t("search"), key="co_q")
     kind = st.selectbox(t("topic"), [t("all")] + sorted({loc(c, "type") for c in COMPANIES}), key="co_type")
     for row in COMPANIES:
@@ -326,8 +306,7 @@ def render_companies(news: pd.DataFrame) -> None:
 
 
 def render_academic(news: pd.DataFrame) -> None:
-    heading = _entity_photo("https://www.iaea.org/", news, "IAEA") or _first_news_photo(news)
-    _heading(t("tab_academic"), t("academic_desc"), "03", heading)
+    _heading(t("tab_academic"), t("academic_desc"), "03")
     if not is_pro_or_above():
         _restricted()
         return
@@ -363,31 +342,8 @@ def render_academic(news: pd.DataFrame) -> None:
     )
 
 
-def render_market(news: pd.DataFrame) -> None:
-    _heading(t("tab_market"), t("market_desc"), "04", _first_news_photo(news, "Türkiye") or _first_news_photo(news))
-    if not is_pro_or_above():
-        _restricted()
-        return
-    for row in COUNTRIES:
-        price = f"{row['price']} $/MWh" if row.get("price") else "—"
-        art = _first_news_photo(news, row["region"]) or _entity_photo(row.get("url", ""), news, loc(row, "name"))
-        thumb = _thumb(art, "entity-thumb")
-        card = "entity-card" if thumb else "entity-card no-thumb"
-        st.markdown(
-            f'<article class="{card}">{thumb}'
-            f'<div class="entity-body"><strong>{html.escape(loc(row, "name"))}</strong>'
-            f'<div class="news-meta"><span class="chip">{html.escape(row["region"])}</span>'
-            f'<span class="chip">{html.escape(price)}</span></div>'
-            f'<p>{html.escape(loc(row, "auth"))}</p>'
-            f'<p>{html.escape(loc(row, "note"))}</p>'
-            f'<div class="news-meta">{html.escape(loc(row, "price"))}</div></div></article>',
-            unsafe_allow_html=True,
-        )
-
-
 def render_sources(news: pd.DataFrame) -> None:
-    heading = _entity_photo("https://world-nuclear-news.org/", news, "World Nuclear News") or _first_news_photo(news)
-    _heading(t("tab_sources"), t("sources_desc"), "05", heading)
+    _heading(t("tab_sources"), t("sources_desc"), "04")
     if not is_pro_or_above():
         _restricted()
         return
@@ -407,7 +363,7 @@ def render_sources(news: pd.DataFrame) -> None:
 
 
 def render_simulator() -> None:
-    _heading(t("tab_sim"), t("sim_desc"), "06", asset("nuclear-bg-hero.jpg"))
+    _heading(t("tab_sim"), t("sim_desc"), "05")
     st.caption(t("disclaimer"))
     origin = simulator_origin()
     b1, b2, b3 = st.columns(3)
@@ -417,21 +373,11 @@ def render_simulator() -> None:
         st.link_button(t("sim_blend"), f"{origin}/smr-blend.html")
     with b3:
         st.link_button(t("sim_mobile"), f"{origin}/smr-mobil.html")
-    components.html(
-        f"""
-        <iframe
-          src="{origin}/index.html"
-          title="NUCLEAN SMR simulator"
-          style="width:100%;height:1160px;border:1px solid rgba(34,211,238,.22);border-radius:16px;background:#020617;"
-        ></iframe>
-        """,
-        height=1180,
-        scrolling=True,
-    )
+    components.iframe(f"{origin}/index.html?embed=1", height=1400, scrolling=True)
 
 
 def render_chat() -> None:
-    _heading(t("tab_chat"), t("chat_desc"), "07", asset("vizyon.jpg"))
+    _heading(t("tab_chat"), t("chat_desc"), "06")
     if not is_pro_or_above():
         _restricted()
         return
@@ -442,7 +388,7 @@ def render_chat() -> None:
 
 def render_settings(news: pd.DataFrame) -> None:
     title = t("tab_settings") if is_admin() else t("tab_account")
-    _heading(title, t("settings_desc"), "08", asset("misyon.jpg"))
+    _heading(title, t("settings_desc"), "07")
     user = current_user()
     meta = ROLE_META.get(current_role(), {"label": current_role(), "color": "#94a3b8"})
     st.markdown(f"**{user.get('username','')}** · {meta['label']}")
@@ -482,7 +428,6 @@ def render_main() -> None:
             [row.get("url", "") for row in COMPANIES]
             + [row.get("url", "") for row in ACADEMIC]
             + [row.get("url", "") for row in SOURCES]
-            + [row.get("url", "") for row in COUNTRIES]
         )
     stats = dashboard_stats(news, status)
     _header(stats)
@@ -493,7 +438,6 @@ def render_main() -> None:
         t("tab_news"),
         t("tab_companies"),
         t("tab_academic"),
-        t("tab_market"),
         t("tab_sources"),
         t("tab_sim"),
         t("tab_chat"),
@@ -507,12 +451,10 @@ def render_main() -> None:
     with rendered[2]:
         render_academic(news)
     with rendered[3]:
-        render_market(news)
-    with rendered[4]:
         render_sources(news)
-    with rendered[5]:
+    with rendered[4]:
         render_simulator()
-    with rendered[6]:
+    with rendered[5]:
         render_chat()
-    with rendered[7]:
+    with rendered[6]:
         render_settings(news)

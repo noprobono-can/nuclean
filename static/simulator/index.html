@@ -12,13 +12,29 @@
   <script>
     (function () {
       try {
-        var v = localStorage.getItem("smr-view");
-        if (v !== "phone" && v !== "desktop") {
-          v = window.matchMedia("(max-width: 720px)").matches ? "phone" : "desktop";
+        var embed = /(?:^|[?&])embed=1(?:&|$)/.test(location.search);
+        var width = window.innerWidth || document.documentElement.clientWidth || 0;
+        var v = "desktop";
+        if (!embed) {
+          try { v = localStorage.getItem("smr-view") || v; } catch (e) {}
         }
+        if (embed && (width === 0 || width > 720)) {
+          v = "desktop";
+        } else if (v !== "phone" && v !== "desktop") {
+          v = width > 0 && width <= 720 ? "phone" : "desktop";
+        }
+        if (embed) document.documentElement.classList.add("embed");
         document.documentElement.setAttribute("data-view", v);
         document.documentElement.classList.remove("view-phone", "view-desktop");
         document.documentElement.classList.add(v === "phone" ? "view-phone" : "view-desktop");
+        window.addEventListener("resize", function () {
+          var nextWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+          if (embed && nextWidth > 720) {
+            document.documentElement.setAttribute("data-view", "desktop");
+            document.documentElement.classList.remove("view-phone");
+            document.documentElement.classList.add("view-desktop");
+          }
+        });
       } catch (e) {}
     })();
   </script>
