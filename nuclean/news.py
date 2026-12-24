@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 
 from nuclean.config import DISPLAY_TZ, NEWS_DB, REQUEST_HEADERS
 from nuclean.data import RSS_SOURCES
+from nuclean.media import init_media, news_image, rss_image
 
 
 def _connect() -> sqlite3.Connection:
@@ -38,10 +39,20 @@ def init_news() -> None:
                 region TEXT,
                 group_name TEXT,
                 published_at TEXT,
-                fetched_at TEXT
+                fetched_at TEXT,
+                image_url TEXT,
+                article_url TEXT,
+                image_checked INTEGER DEFAULT 0
             )
             """
         )
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(news)").fetchall()}
+        if "image_url" not in cols:
+            conn.execute("ALTER TABLE news ADD COLUMN image_url TEXT")
+        if "article_url" not in cols:
+            conn.execute("ALTER TABLE news ADD COLUMN article_url TEXT")
+        if "image_checked" not in cols:
+            conn.execute("ALTER TABLE news ADD COLUMN image_checked INTEGER DEFAULT 0")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS source_status (
@@ -111,6 +122,9 @@ def _fetch_one(src: dict) -> tuple[dict, list[dict], str]:
                     "group_name": src["group"],
                     "published_at": published.isoformat() if published else None,
                     "fetched_at": now,
+                    "image_url": rss_image(entry),
+                    "article_url": "" if "news.google.com" in link else link,
+                    "image_checked": 1 if rss_image(entry) else 0,
                 }
             )
         return src, items, ""
@@ -133,17 +147,28 @@ def refresh_news() -> None:
                 (src["name"], 0 if error else 1, len(items), error, now),
             )
             for item in items:
+                previous = conn.execute(
+                    "SELECT image_url, article_url FROM news WHERE id = ?",
+                    (item["id"],),
+                ).fetchone()
+                image_url = item["image_url"] or ((previous["image_url"] if previous else "") or "")
+                article_url = item["article_url"] or ((previous["article_url"] if previous else "") or "")
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO news
-                    (id, title, summary, link, source, host, region, group_name, published_at, fetched_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, title, summary, link, source, host, region, group_name, published_at, fetched_at, image_url, article_url, image_checked)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         item["id"], item["title"], item["summary"], item["link"], item["source"],
                         item["host"], item["region"], item["group_name"], item["published_at"], item["fetched_at"],
+                        image_url, article_url, 1 if image_url else 0,
                     ),
                 )
+            conn.execute(
+                "UPDATE news SET image_checked = 0 WHERE IFNULL(image_url, '') = ''"
+            )
+    fill_news_images()
 
 
 def news_count() -> int:
@@ -153,10 +178,49 @@ def news_count() -> int:
     return int(row["n"])
 
 
+def fill_news_images(limit: int = 90) -> None:
+    init_news()
+    init_media()
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, link, image_url, article_url
+            FROM news
+            WHERE IFNULL(image_url, '') = '' AND IFNULL(image_checked, 0) = 0
+              AND id IN (SELECT id FROM news ORDER BY published_at DESC LIMIT ?)
+            ORDER BY published_at DESC
+            """,
+            (limit,),
+        ).fetchall()
+    if not rows:
+        return
+
+    def _one(row: sqlite3.Row) -> tuple[str, str, str]:
+        image, article = news_image(row["link"], row["image_url"] or "")
+        return row["id"], image, article or (row["article_url"] or "")
+
+    updates = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futs = [pool.submit(_one, row) for row in rows]
+        for fut in as_completed(futs):
+            try:
+                updates.append(fut.result())
+            except Exception:
+                continue
+    with _connect() as conn:
+        for news_id, image_url, article_url in updates:
+            conn.execute(
+                "UPDATE news SET image_url = ?, article_url = ?, image_checked = 1 WHERE id = ?",
+                (image_url, article_url, news_id),
+            )
+
+
 def load_news(force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     init_news()
     if force or news_count() == 0:
         refresh_news()
+    else:
+        fill_news_images(limit=80)
     with _connect() as conn:
         news = pd.read_sql_query("SELECT * FROM news", conn)
         status = pd.read_sql_query("SELECT * FROM source_status", conn)
@@ -165,6 +229,18 @@ def load_news(force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
         news = news.rename(columns={"group_name": "group"})
         news["title"] = news["title"].fillna("").map(plain_text)
         news["summary"] = news["summary"].fillna("").map(plain_text)
+        if "image_url" not in news.columns:
+            news["image_url"] = ""
+        news["image_url"] = news["image_url"].fillna("")
+        known = {
+            str(title): str(image)
+            for title, image in zip(news["title"], news["image_url"])
+            if str(image).strip()
+        }
+        news["image_url"] = [
+            image if str(image).strip() else known.get(str(title), "")
+            for title, image in zip(news["title"], news["image_url"])
+        ]
     return news, status
 
 
