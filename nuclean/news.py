@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
@@ -215,6 +216,62 @@ def fill_news_images(limit: int = 90) -> None:
             )
 
 
+def story_key(title: str) -> str:
+    text = plain_text(title).strip()
+    text = re.sub(r"\s+-\s+.+\s+--\s+.+$", "", text)
+    text = re.sub(r"\s+-\s+[^-]{2,70}$", "", text)
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
+
+def unique_news(news: pd.DataFrame) -> pd.DataFrame:
+    if news is None or news.empty:
+        return news
+    frame = news.copy()
+    frame["_story"] = frame["title"].fillna("").map(story_key)
+    frame["_link"] = frame["link"].fillna("").astype(str).str.strip()
+    if "article_url" in frame.columns:
+        frame["_article"] = frame["article_url"].fillna("").astype(str).str.strip()
+    else:
+        frame["_article"] = ""
+    image_col = frame["image_url"] if "image_url" in frame.columns else ""
+    frame["_image"] = pd.Series(image_col, index=frame.index).fillna("").astype(str).str.strip().ne("").astype(int)
+    frame["_direct"] = (~frame["_link"].str.contains("news.google.com", case=False, na=False)).astype(int)
+    frame["_resolved"] = (
+        frame["_article"].ne("") & ~frame["_article"].str.contains("news.google.com", case=False, na=False)
+    ).astype(int)
+    frame = frame.sort_values(
+        ["_image", "_direct", "_resolved", "published_at"],
+        ascending=[False, False, False, False],
+        na_position="last",
+    )
+    seen_story: set[str] = set()
+    seen_link: set[str] = set()
+    seen_article: set[str] = set()
+    keep_idx = []
+    for idx, row in frame.iterrows():
+        story = str(row["_story"] or "")
+        link = str(row["_link"] or "")
+        article = str(row["_article"] or "")
+        article_ok = bool(article) and "news.google.com" not in article.lower()
+        if story and len(story) >= 16 and story in seen_story:
+            continue
+        if link and link in seen_link:
+            continue
+        if article_ok and article in seen_article:
+            continue
+        keep_idx.append(idx)
+        if story and len(story) >= 16:
+            seen_story.add(story)
+        if link:
+            seen_link.add(link)
+        if article_ok:
+            seen_article.add(article)
+    out = news.loc[keep_idx].copy()
+    if "published_at" in out.columns:
+        out = out.sort_values("published_at", ascending=False, na_position="last")
+    return out.reset_index(drop=True)
+
+
 def load_news(force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     init_news()
     if force or news_count() == 0:
@@ -257,15 +314,16 @@ def dashboard_stats(news: pd.DataFrame, status: pd.DataFrame) -> dict:
     active = int(status["ok"].sum()) if not status.empty and "ok" in status.columns else 0
     last_24h = last_7d = 0
     regions = 0
-    if not news.empty and "published_at" in news.columns:
-        published = news["published_at"]
+    unique = unique_news(news) if not news.empty else news
+    if unique is not None and not unique.empty and "published_at" in unique.columns:
+        published = unique["published_at"]
         last_24h = int((published >= now - timedelta(hours=24)).sum())
         last_7d = int((published >= now - timedelta(days=7)).sum())
-        regions = int(news["region"].nunique()) if "region" in news.columns else 0
+        regions = int(unique["region"].nunique()) if "region" in unique.columns else 0
     return {
         "total_sources": total_sources,
         "active_sources": active,
-        "total_records": 0 if news.empty else int(len(news)),
+        "total_records": 0 if unique is None or unique.empty else int(len(unique)),
         "last_24h": last_24h,
         "last_7d": last_7d,
         "region_count": regions,

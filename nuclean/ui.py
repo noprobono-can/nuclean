@@ -25,7 +25,7 @@ from nuclean.config import ROLE_META, simulator_origin
 from nuclean.data import ACADEMIC, CATALOGUE, COMPANIES, SOURCES
 from nuclean.i18n import lang, loc, t
 from nuclean.media import clean_image_url, fill_page_images, page_image
-from nuclean.news import clear_news, dashboard_stats, load_news, plain_text, refresh_news
+from nuclean.news import clear_news, dashboard_stats, load_news, plain_text, refresh_news, unique_news
 from nuclean.pdf_report import build_brief_pdf
 from nuclean.styles import inject_css
 
@@ -180,7 +180,7 @@ def _hero(stats: dict) -> None:
 def _highlights(news: pd.DataFrame) -> None:
     if news.empty:
         return
-    rows = news.sort_values("published_at", ascending=False, na_position="last").drop_duplicates("title").head(3)
+    rows = unique_news(news).head(3)
     cards = []
     for _, row in rows.iterrows():
         url = _safe_url(str(row.get("link") or ""))
@@ -245,7 +245,7 @@ def render_news(news: pd.DataFrame) -> None:
             | frame["source"].fillna("").str.lower().str.contains(q, regex=False)
         )
         frame = frame[mask]
-    frame = frame.sort_values("published_at", ascending=False, na_position="last").head(80)
+    frame = unique_news(frame).head(80)
     if frame.empty:
         st.info(t("no_results"))
         return
@@ -417,7 +417,7 @@ def render_settings(news: pd.DataFrame) -> None:
                 else:
                     st.error(msg)
         if not news.empty:
-            st.caption(f"{len(news)} kayıt")
+            st.caption(f"{len(unique_news(news))} kayıt")
 
 
 def render_main() -> None:
