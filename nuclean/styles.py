@@ -50,10 +50,10 @@ h1, h2, h3, h4, p, label, span, div {{ font-family: Inter, "Segoe UI", sans-seri
   display: flex; align-items: center; gap: 10px;
 }}
 .logo-circle {{
-  height: 36px; width: auto; display: block;
+  height: 30px; width: auto; display: block;
 }}
 .logo-word {{
-  height: 32px; width: auto; display: block;
+  height: 24px; width: auto; display: block;
 }}
 .logo-hero {{
   flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 18px;
@@ -68,9 +68,17 @@ div[data-testid="stHorizontalBlock"]:has(.nuc-brand) {{
   border-radius: 6px;
   padding: 8px 12px 8px 14px;
   margin: 0 0 14px;
+  min-height: 52px;
+  overflow: hidden;
 }}
-.nuc-brand {{ display: flex; align-items: center; min-height: 40px; }}
-.login-brand {{ min-height: 44px; }}
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stColumn"] {{
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}}
+.nuc-brand {{ display: flex; align-items: center; min-height: 30px; height: 30px; overflow: hidden; }}
+.login-brand {{ min-height: 30px; height: 30px; }}
+.nuc-brand .logo-lockup {{ height: 30px; }}
 .nuc-meta {{
   display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 12px;
   color: var(--muted); font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap;
@@ -274,7 +282,8 @@ div[data-testid="stColumn"]:has(.nuc-logout) [data-testid="stBaseButton-secondar
   .brief-grid, .intel-stats {{ grid-template-columns: 1fr; }}
   .intel-stats div {{ border-right: 0; border-bottom: 1px solid var(--line); }}
   .nuc-meta {{ justify-content: flex-start; flex-wrap: wrap; white-space: normal; }}
-  .logo-hero .logo-word, .logo-word {{ height: 30px; }}
+  .logo-hero .logo-word {{ height: 34px; }}
+  .nuc-brand .logo-word {{ height: 22px; }}
   .news-item, .entity-card {{ grid-template-columns: 1fr; }}
   .news-thumb, .entity-thumb {{ height: 148px; min-height: 148px; }}
 }}
