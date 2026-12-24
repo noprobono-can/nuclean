@@ -68,7 +68,9 @@ def init_news() -> None:
 
 
 def plain_text(value: str) -> str:
-    text = BeautifulSoup(value or "", "html.parser").get_text(" ", strip=True)
+    text = value or ""
+    if "<" in text or "&" in text:
+        text = BeautifulSoup(text, "html.parser").get_text(" ", strip=True)
     return " ".join(text.split())
 
 
@@ -216,60 +218,362 @@ def fill_news_images(limit: int = 90) -> None:
             )
 
 
-def story_key(title: str) -> str:
+_STOP = {
+    "a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "at", "by", "from", "with", "as",
+    "is", "are", "was", "were", "be", "been", "being", "this", "that", "these", "those", "it", "its",
+    "into", "over", "after", "before", "about", "than", "then", "also", "new", "says", "said", "say",
+    "will", "would", "could", "should", "may", "might", "can", "just", "more", "most", "other",
+    "such", "only", "same", "both", "each", "few", "own", "so", "too", "very", "via", "versus",
+    "news", "report", "reports", "according", "amid", "among", "against", "between", "during",
+    "without", "within", "per", "using", "use", "used", "first",
+    "ve", "veya", "ile", "icin", "için", "bir", "bu", "su", "şu", "da", "de", "ki", "mi", "mu",
+    "gibi", "kadar", "daha", "cok", "çok", "olan", "olarak", "ise",
+}
+_COMMON = {
+    "smr", "smrs", "nuclear", "reactor", "reactors", "small", "modular", "power", "plant", "plants",
+    "energy", "project", "projects", "company", "companies", "stock", "stocks", "share", "shares",
+    "market", "google", "global", "turkey", "turkiye", "abd", "america", "american",
+    "akkuyu", "nukleer", "nükleer", "santral", "santrali", "guc", "güç", "kurumu", "ndk", "doe",
+    "inl", "iaea",
+}
+_NAMES = (
+    "marvel", "radiant", "kaleidos", "kronos", "nuscale", "bwrx", "natrium", "aurora", "oklo",
+    "holtec", "hermes", "doicesti", "darlington", "clinch", "patnow", "atucha", "xenergy",
+)
+_ORGS = (
+    "amazon", "vistra", "xenergy", "microsoft", "google", "meta", "oracle", "nuscale", "oklo",
+    "holtec", "rolls", "hitachi", "gevernova", "westinghouse", "rosatom", "euas", "eüaş",
+)
+_PLACES = (
+    "beaver", "valley", "pennsylvania", "texas", "darlington", "clinch", "doicesti", "patnow",
+    "atucha", "akkuyu", "borssele", "anglesey", "idaho",
+)
+_SYNONYM = {
+    "criticality": "critical",
+    "licence": "permit",
+    "license": "permit",
+}
+
+
+def clean_headline(title: str) -> str:
     text = plain_text(title).strip()
-    text = re.sub(r"\s+-\s+.+\s+--\s+.+$", "", text)
-    text = re.sub(r"\s+-\s+[^-]{2,70}$", "", text)
-    return "".join(ch for ch in text.lower() if ch.isalnum())
+    text = re.sub(r"\s+[-–—]\s*$", "", text)
+    text = re.sub(r"\s+[-–—]\s+.+\s+--\s+.+$", "", text)
+    text = re.sub(r"\s+[-–—]\s+[^–—]{2,80}$", "", text)
+    return text.strip()
 
 
-def unique_news(news: pd.DataFrame) -> pd.DataFrame:
-    if news is None or news.empty:
-        return news
+def publisher_name(title: str, source: str = "") -> str:
+    text = plain_text(title).strip()
+    text = re.sub(r"\s+[-–—]\s*$", "", text)
+    match = re.search(r"\s+[-–—]\s+([^–—]{2,80})$", text)
+    if match:
+        label = match.group(1).strip()
+        if label and "news.google" not in label.lower():
+            return label
+    return str(source or "").strip()
+
+
+def story_key(title: str) -> str:
+    return "".join(ch for ch in clean_headline(title).lower() if ch.isalnum())
+
+
+def _norm_title(title: str) -> str:
+    text = clean_headline(title).lower()
+    return (
+        text.replace("x-energy", "xenergy")
+        .replace("x energy", "xenergy")
+        .replace("pątnów", "patnow")
+        .replace("patnów", "patnow")
+        .replace(" pa.", " pennsylvania")
+        .replace(" pa ", " pennsylvania ")
+    )
+
+
+def _tokens(title: str) -> set[str]:
+    words = re.findall(r"[a-z0-9çğıöşüâîû]+", _norm_title(title))
+    out = set()
+    for word in words:
+        if len(word) <= 2 or word in _STOP or word.isdigit():
+            continue
+        out.add(_SYNONYM.get(word, word))
+    return out
+
+
+def _distinct(title: str) -> set[str]:
+    return {word for word in _tokens(title) if word not in _COMMON}
+
+
+def _names(title: str) -> set[str]:
+    blob = _norm_title(title)
+    return {name for name in _NAMES if name in blob}
+
+
+def _orgs(title: str) -> set[str]:
+    blob = _norm_title(title)
+    return {name for name in _ORGS if name in blob}
+
+
+def _places(title: str) -> set[str]:
+    blob = _norm_title(title)
+    return {name for name in _PLACES if name in blob}
+
+
+def _caps(title: str) -> set[str]:
+    text = _norm_title(title)
+    found = set(re.findall(r"\b(\d{2,4})\s*(?:mw|mwe|gw)\b", text))
+    found.update(re.findall(r"\b(\d{2,4})(?:mw|mwe|gw)\b", text))
+    return found
+
+
+def _update_no(title: str) -> str:
+    match = re.search(r"\bupdate\s+(\d+)\b", clean_headline(title), flags=re.I)
+    return match.group(1) if match else ""
+
+
+def _epoch(value) -> float | None:
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return None
+    try:
+        if pd.isna(value):
+            return None
+    except Exception:
+        pass
+    try:
+        return float(pd.Timestamp(value).timestamp())
+    except Exception:
+        return None
+
+
+def _within_window(left, right, days: int = 8) -> bool:
+    left_ts, right_ts = _epoch(left), _epoch(right)
+    if left_ts is None or right_ts is None:
+        return True
+    return abs(left_ts - right_ts) <= days * 86400
+
+
+def _feature(title: str, published=None, link: str = "") -> dict:
+    text = str(title or "")
+    return {
+        "title": text,
+        "key": story_key(text),
+        "names": _names(text),
+        "orgs": _orgs(text),
+        "places": _places(text),
+        "caps": _caps(text),
+        "dist": _distinct(text),
+        "update": _update_no(text),
+        "ts": _epoch(published),
+        "link": str(link or "").strip(),
+    }
+
+
+def _features_match(left: dict, right: dict) -> bool:
+    if left["ts"] is not None and right["ts"] is not None and abs(left["ts"] - right["ts"]) > 8 * 86400:
+        return False
+    if left["update"] and right["update"] and left["update"] != right["update"]:
+        return False
+    if left["key"] and left["key"] == right["key"] and len(left["key"]) >= 16:
+        return True
+    if left["link"] and left["link"] == right["link"]:
+        return True
+    if left["names"] and right["names"] and left["names"].isdisjoint(right["names"]):
+        return False
+    shared = left["dist"] & right["dist"]
+    if left["dist"] and right["dist"] and shared:
+        jacc = len(shared) / len(left["dist"] | right["dist"])
+        overlap = len(shared) / min(len(left["dist"]), len(right["dist"]))
+        if left["names"] & right["names"] and len(shared) >= 2 and overlap >= 0.6:
+            return True
+        if len(shared) >= 3 and (jacc >= 0.40 or overlap >= 0.70):
+            return True
+    shared_orgs = left["orgs"] & right["orgs"]
+    shared_places = bool(left["places"] & right["places"])
+    left_bv = {"beaver", "valley"} <= left["places"]
+    right_bv = {"beaver", "valley"} <= right["places"]
+    if (left_bv and "pennsylvania" in right["places"]) or (right_bv and "pennsylvania" in left["places"]):
+        shared_places = True
+    shared_caps = left["caps"] & right["caps"]
+    if shared_caps and shared_orgs:
+        return True
+    if left_bv and right_bv and shared_orgs:
+        return True
+    if "pennsylvania" in left["places"] and "pennsylvania" in right["places"] and shared_orgs:
+        return True
+    if len(shared_orgs) >= 2:
+        return True
+    return False
+
+
+def stories_match(left_title: str, right_title: str, left_time=None, right_time=None) -> bool:
+    return _features_match(_feature(left_title, left_time), _feature(right_title, right_time))
+
+
+def _rank_frame(news: pd.DataFrame) -> pd.DataFrame:
     frame = news.copy()
-    frame["_story"] = frame["title"].fillna("").map(story_key)
-    frame["_link"] = frame["link"].fillna("").astype(str).str.strip()
+    frame["_link"] = frame["link"].fillna("").astype(str).str.strip() if "link" in frame.columns else ""
     if "article_url" in frame.columns:
         frame["_article"] = frame["article_url"].fillna("").astype(str).str.strip()
     else:
         frame["_article"] = ""
     image_col = frame["image_url"] if "image_url" in frame.columns else ""
     frame["_image"] = pd.Series(image_col, index=frame.index).fillna("").astype(str).str.strip().ne("").astype(int)
-    frame["_direct"] = (~frame["_link"].str.contains("news.google.com", case=False, na=False)).astype(int)
+    frame["_direct"] = (~frame["_link"].astype(str).str.contains("news.google.com", case=False, na=False)).astype(int)
     frame["_resolved"] = (
-        frame["_article"].ne("") & ~frame["_article"].str.contains("news.google.com", case=False, na=False)
+        frame["_article"].ne("") & ~frame["_article"].astype(str).str.contains("news.google.com", case=False, na=False)
     ).astype(int)
-    frame = frame.sort_values(
-        ["_image", "_direct", "_resolved", "published_at"],
-        ascending=[False, False, False, False],
-        na_position="last",
-    )
-    seen_story: set[str] = set()
-    seen_link: set[str] = set()
-    seen_article: set[str] = set()
-    keep_idx = []
-    for idx, row in frame.iterrows():
-        story = str(row["_story"] or "")
-        link = str(row["_link"] or "")
-        article = str(row["_article"] or "")
-        article_ok = bool(article) and "news.google.com" not in article.lower()
-        if story and len(story) >= 16 and story in seen_story:
-            continue
-        if link and link in seen_link:
-            continue
-        if article_ok and article in seen_article:
-            continue
-        keep_idx.append(idx)
-        if story and len(story) >= 16:
-            seen_story.add(story)
-        if link:
-            seen_link.add(link)
-        if article_ok:
-            seen_article.add(article)
-    out = news.loc[keep_idx].copy()
+    sort_cols = ["_image", "_direct", "_resolved"]
+    ascending = [False, False, False]
+    if "published_at" in frame.columns:
+        sort_cols.append("published_at")
+        ascending.append(False)
+    return frame.sort_values(sort_cols, ascending=ascending, na_position="last")
+
+
+_GROUP_CACHE: dict[str, pd.DataFrame] = {}
+
+
+def _news_signature(news: pd.DataFrame) -> str:
+    if "id" in news.columns:
+        ids = news["id"].astype(str).tolist()
+    else:
+        ids = [str(i) for i in news.index.tolist()]
+    titles = news["title"].astype(str).tolist() if "title" in news.columns else [""] * len(news)
+    return f"{len(news)}:{hash(tuple(zip(ids, titles)))}"
+
+
+def group_news(news: pd.DataFrame) -> pd.DataFrame:
+    if news is None or news.empty:
+        return news
+    signature = _news_signature(news)
+    cached = _GROUP_CACHE.get(signature)
+    if cached is not None:
+        return cached.copy()
+    ranked = _rank_frame(news)
+    order = list(ranked.index)
+    feats = [
+        _feature(str(ranked.loc[idx].get("title") or ""), ranked.loc[idx].get("published_at"), str(ranked.loc[idx].get("link") or ""))
+        for idx in order
+    ]
+    parent = list(range(len(order)))
+    component_names = [set(feat["names"]) for feat in feats]
+    component_updates = [{feat["update"]} if feat["update"] else set() for feat in feats]
+
+    def _find(pos: int) -> int:
+        while parent[pos] != pos:
+            parent[pos] = parent[parent[pos]]
+            pos = parent[pos]
+        return pos
+
+    def _union(left_pos: int, right_pos: int) -> None:
+        left_root, right_root = _find(left_pos), _find(right_pos)
+        if left_root == right_root:
+            return
+        if left_root > right_root:
+            left_root, right_root = right_root, left_root
+        left_names, right_names = component_names[left_root], component_names[right_root]
+        if left_names and right_names and left_names.isdisjoint(right_names):
+            return
+        left_updates, right_updates = component_updates[left_root], component_updates[right_root]
+        if left_updates and right_updates and left_updates.isdisjoint(right_updates):
+            return
+        parent[right_root] = left_root
+        left_names.update(right_names)
+        left_updates.update(right_updates)
+
+    token_index: dict[str, list[int]] = {}
+    key_index: dict[str, int] = {}
+    link_index: dict[str, int] = {}
+    for pos, feat in enumerate(feats):
+        candidates: list[int] = []
+        seen: set[int] = set()
+        if feat["key"] and len(feat["key"]) >= 16 and feat["key"] in key_index:
+            candidates.append(key_index[feat["key"]])
+            seen.add(key_index[feat["key"]])
+        if feat["link"] and feat["link"] in link_index:
+            other = link_index[feat["link"]]
+            if other not in seen:
+                candidates.append(other)
+                seen.add(other)
+        for token in set(feat["dist"]) | set(feat["orgs"]) | set(feat["places"]) | set(feat["caps"]):
+            for other in token_index.get(token, ()):
+                if other not in seen:
+                    candidates.append(other)
+                    seen.add(other)
+        for other in candidates:
+            if _features_match(feat, feats[other]):
+                _union(pos, other)
+        if feat["key"] and len(feat["key"]) >= 16:
+            key_index.setdefault(feat["key"], pos)
+        if feat["link"]:
+            link_index.setdefault(feat["link"], pos)
+        for token in set(feat["dist"]) | set(feat["orgs"]) | set(feat["places"]) | set(feat["caps"]):
+            token_index.setdefault(token, []).append(pos)
+
+    grouped_pos: dict[int, list] = {}
+    for pos, idx in enumerate(order):
+        grouped_pos.setdefault(_find(pos), []).append(idx)
+    clusters = [grouped_pos[root] for root in sorted(grouped_pos)]
+    rows = []
+    for cluster in clusters:
+        members = ranked.loc[cluster]
+        lead = members.iloc[0]
+        record = news.loc[lead.name].to_dict()
+        publishers = []
+        alt_items = []
+        seen_pub: set[str] = set()
+        seen_link: set[str] = set()
+        seen_story: set[str] = set()
+        lead_key = story_key(str(news.loc[lead.name].get("title") or ""))
+        for _, member in members.iterrows():
+            source_row = news.loc[member.name]
+            title = str(source_row.get("title") or "")
+            label = publisher_name(title, str(source_row.get("source") or ""))
+            link = str(source_row.get("link") or "").strip()
+            key = story_key(title)
+            already_pub = bool(label and label.lower() in seen_pub)
+            if label and not already_pub:
+                publishers.append(label)
+                seen_pub.add(label.lower())
+            if member.name == lead.name:
+                if link:
+                    seen_link.add(link)
+                if key:
+                    seen_story.add(key)
+                continue
+            if link and link in seen_link:
+                continue
+            if key and key in seen_story and (already_pub or not label):
+                continue
+            if link:
+                seen_link.add(link)
+            if key:
+                seen_story.add(key)
+            alt_items.append(
+                {
+                    "title": title,
+                    "source": label or str(source_row.get("source") or ""),
+                    "link": link,
+                }
+            )
+        record["source_count"] = max(len(publishers), 1 + len(alt_items), 1)
+        record["sources"] = publishers
+        record["alt_items"] = alt_items
+        if publishers:
+            record["source"] = publishers[0]
+        rows.append(record)
+    out = pd.DataFrame(rows)
     if "published_at" in out.columns:
         out = out.sort_values("published_at", ascending=False, na_position="last")
-    return out.reset_index(drop=True)
+    out = out.reset_index(drop=True)
+    if len(_GROUP_CACHE) > 24:
+        _GROUP_CACHE.clear()
+    _GROUP_CACHE[signature] = out
+    return out.copy()
+
+
+def unique_news(news: pd.DataFrame) -> pd.DataFrame:
+    return group_news(news)
 
 
 def load_news(force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:

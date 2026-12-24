@@ -196,6 +196,9 @@ iframe[data-testid="stIFrame"] {{
 .news-item a, .entity-card a {{ color: var(--text) !important; text-decoration: none; font-weight: 600; }}
 .news-meta {{ color: var(--muted); font-size: 0.78rem; margin-top: 6px; }}
 .news-summary {{ color: #cbd5e1; font-size: 0.86rem; line-height: 1.45; margin-top: 8px; }}
+.news-alts {{ display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }}
+.news-alts span {{ color: var(--muted); font-size: 0.72rem; }}
+.news-alts a {{ color: #7dd3fc !important; font-size: 0.74rem; font-weight: 500 !important; }}
 .entity-card p {{ color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin: 8px 0; }}
 .chip {{
   display: inline-block; border: 1px solid var(--line); border-radius: 4px;

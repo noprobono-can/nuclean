@@ -61,6 +61,37 @@ def _news_photo(row) -> str:
     return _safe_url(clean_image_url(str(row.get("image_url") or "")))
 
 
+def _source_label(row) -> str:
+    sources = row.get("sources")
+    if isinstance(sources, list) and sources:
+        primary = str(sources[0])
+    else:
+        primary = str(row.get("source") or "")
+    count = int(row.get("source_count") or 1)
+    if count > 1:
+        return f"{primary} · {t('source_many').format(n=count)}"
+    return primary
+
+
+def _alt_sources(row) -> str:
+    items = row.get("alt_items")
+    if not isinstance(items, list) or not items:
+        return ""
+    links = []
+    for item in items:
+        url = _safe_url(str(item.get("link") or ""))
+        label = html.escape(str(item.get("source") or item.get("title") or ""))
+        if not label:
+            continue
+        if url:
+            links.append(f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{label}</a>')
+        else:
+            links.append(f"<span>{label}</span>")
+    if not links:
+        return ""
+    return f'<div class="news-alts"><span>{html.escape(t("also_sources"))}</span>{"".join(links)}</div>'
+
+
 def _entity_photo(url: str, news: pd.DataFrame | None = None, hint: str = "") -> str:
     photo = page_image(url) if url else ""
     if photo:
@@ -182,7 +213,7 @@ def _highlights(news: pd.DataFrame) -> None:
     for _, row in rows.iterrows():
         url = _safe_url(str(row.get("link") or ""))
         title = html.escape(plain_text(str(row.get("title") or "")))
-        source = html.escape(str(row.get("source") or ""))
+        source = html.escape(_source_label(row))
         group = html.escape(str(row.get("group") or ""))
         tag = "a" if url else "article"
         attrs = f' href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer"' if url else ""
@@ -259,7 +290,8 @@ def render_news(news: pd.DataFrame) -> None:
             f'<div class="news-body">{link}<div class="news-meta">'
             f'<span class="chip">{html.escape(str(row.get("region") or ""))}</span>'
             f'<span class="chip">{html.escape(str(row.get("group") or ""))}</span>'
-            f'{html.escape(str(row.get("source") or ""))} · {html.escape(stamp)}</div>'
+            f'{html.escape(_source_label(row))} · {html.escape(stamp)}</div>'
+            f'{_alt_sources(row)}'
             f'{f"<div class=\"news-summary\">{summary}</div>" if summary else ""}</div></article>',
             unsafe_allow_html=True,
         )
