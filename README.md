@@ -15,7 +15,11 @@ py -3 -m streamlit run app.py
 
 Tarayıcıda `http://localhost:8501` açılır. Tesis simülatörü `http://127.0.0.1:8502` üzerinden sunulur.
 
-Çevrimiçi yayın GitHub deposundan yapılır. Streamlit Community Cloud uygulamayı `app.py` ile çalıştırır. Simülatör GitHub Pages üzerinde yayınlanır: `https://noprobono-can.github.io/nuclean/`.
+Depo: https://github.com/noprobono-can/nuclean
+
+Simülatör: https://noprobono-can.github.io/nuclean/
+
+Uygulama Streamlit Community Cloud üzerinde `app.py` ile çalışır. Yayın için share.streamlit.io üzerinden GitHub hesabı bağlanır; depo `noprobono-can/nuclean`, dal `master`, ana dosya `app.py` seçilir.
 
 İlk kurulumda yerel yönetici hesabı oluşur:
 
