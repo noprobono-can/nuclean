@@ -5,7 +5,7 @@ from pathlib import Path
 from nuclean.config import APP_ROOT
 
 BRAND_DIR = APP_ROOT / "static" / "brand"
-STATIC_PREFIX = "/app/static/brand"
+STATIC_PREFIX = "./app/static/brand"
 
 
 def asset(name: str) -> str:
