@@ -62,11 +62,11 @@ h1, h2, h3, h4, p, label, span, div {{ font-family: Inter, "Segoe UI", sans-seri
 .logo-hero .logo-word {{ height: 46px; }}
 
 div[data-testid="stHorizontalBlock"]:has(.nuc-brand) {{
-  align-items: center;
+  align-items: stretch;
   background: #10192b;
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 8px 12px 8px 14px;
+  padding: 0 12px 0 14px;
   margin: 0 0 14px;
   min-height: 52px;
   overflow: hidden;
@@ -74,11 +74,26 @@ div[data-testid="stHorizontalBlock"]:has(.nuc-brand) {{
 div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stColumn"] {{
   display: flex;
   align-items: center;
-  min-height: 34px;
+  justify-content: flex-start;
+  min-height: 52px;
 }}
-.nuc-brand {{ display: flex; align-items: center; min-height: 30px; height: 30px; overflow: hidden; }}
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stVerticalBlock"],
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stElementContainer"],
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stMarkdown"],
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stMarkdown"] > div {{
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+}}
+div[data-testid="stHorizontalBlock"]:has(.nuc-brand) [data-testid="stMarkdownContainer"] {{
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+}}
+.nuc-brand {{ display: flex; align-items: center; min-height: 30px; height: 30px; }}
 .login-brand {{ min-height: 30px; height: 30px; }}
-.nuc-brand .logo-lockup {{ height: 30px; }}
+.nuc-brand .logo-lockup {{ height: 30px; align-items: center; }}
 .nuc-meta {{
   display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 12px;
   color: var(--muted); font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap;
