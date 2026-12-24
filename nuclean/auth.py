@@ -4,16 +4,22 @@ import hashlib
 import hmac
 import os
 import sqlite3
+import threading
 from datetime import datetime, timezone
 
 import streamlit as st
 
 from nuclean.config import DEFAULT_ADMIN_PASSWORD, DEFAULT_ADMIN_USER, USERS_DB
 
+_INIT_LOCK = threading.Lock()
+
 
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(USERS_DB)
+    USERS_DB.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(USERS_DB, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
     return conn
 
 
@@ -33,30 +39,39 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def init_users() -> None:
-    with _connect() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
-            )
-            """
-        )
-        row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
-        if int(row["n"]) == 0:
+    with _INIT_LOCK:
+        with _connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             conn.execute(
-                "INSERT INTO users (username, password_hash, role, is_active, created_at) VALUES (?, ?, ?, 1, ?)",
-                (
-                    DEFAULT_ADMIN_USER,
-                    hash_password(DEFAULT_ADMIN_PASSWORD),
-                    "admin",
-                    datetime.now(timezone.utc).isoformat(),
-                ),
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                )
+                """
             )
+            row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
+            if int(row["n"]) == 0:
+                try:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO users
+                        (username, password_hash, role, is_active, created_at)
+                        VALUES (?, ?, ?, 1, ?)
+                        """,
+                        (
+                            DEFAULT_ADMIN_USER,
+                            hash_password(DEFAULT_ADMIN_PASSWORD),
+                            "admin",
+                            datetime.now(timezone.utc).isoformat(),
+                        ),
+                    )
+                except sqlite3.IntegrityError:
+                    pass
 
 
 def authenticate(username: str, password: str) -> dict | None:

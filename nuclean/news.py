@@ -16,8 +16,11 @@ from nuclean.data import RSS_SOURCES
 
 
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(NEWS_DB)
+    NEWS_DB.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(NEWS_DB, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
     return conn
 
 
