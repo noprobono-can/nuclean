@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr" class="view-desktop">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Küçük modüler reaktör tesis simülatörü — IAEA katalog aileleri, yerleşim, takvim, ekonomi ve ülke planlama notları." />
+  <meta name="theme-color" content="#020617" />
+  <title>NUCLEAN · SMR tesis simülatörü</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        var v = localStorage.getItem("smr-view");
+        if (v !== "phone" && v !== "desktop") {
+          v = window.matchMedia("(max-width: 720px)").matches ? "phone" : "desktop";
+        }
+        document.documentElement.setAttribute("data-view", v);
+        document.documentElement.classList.remove("view-phone", "view-desktop");
+        document.documentElement.classList.add(v === "phone" ? "view-phone" : "view-desktop");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="view-bar">
+      <span class="view-bar-label" data-i18n="view.label">Görünüm</span>
+      <div class="view-switch" role="tablist">
+        <button type="button" data-view="desktop" class="on" data-i18n="view.desktop">Masaüstü</button>
+        <button type="button" data-view="phone" data-i18n="view.phone">Telefon</button>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="tr" class="on">TR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+    <div class="header-row">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
+            <circle cx="16" cy="16" r="11" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="16" cy="16" r="4" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M16 5 V11 M16 21 V27 M5 16 H11 M21 16 H27" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="brand.title">NUCLEAN · SMR tesis simülatörü</h1>
+          <p data-i18n="brand.sub">Küçük modüler reaktör sahası · IAEA 2024–2026 katalog ve kamu planlama aralıkları</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="chip" id="techChip">iPWR</span>
+        <span class="chip" id="deployChip">Kara</span>
+        <span class="chip chip-site" id="siteChip">Türkiye</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="phone-shell">
+  <div class="phone-frame">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-tabs" role="tablist">
+        <button type="button" class="on" data-tab="saha" data-i18n="tab.site">Saha</button>
+        <button type="button" data-tab="isletme" data-i18n="tab.ops">İşletme</button>
+        <button type="button" data-tab="pazar" data-i18n="tab.market">Pazar</button>
+      </div>
+
+      <section class="panel" data-panel="saha">
+        <h2 data-i18n="panel.scenarios">Senaryolar</h2>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <section class="panel" data-panel="saha">
+        <h2 data-i18n="panel.tech">Teknoloji</h2>
+        <p class="hint" data-i18n="hint.tech">IAEA SMR kataloğundaki aileler. Modül gücü ve çevrim, seçilen ailenin planlama varsayılanıdır. 2024 kataloğu kara ve yüzer su soğutmalı, HTGR, hızlı spektrum, erimiş tuz ve mikroreaktörleri ayırır.</p>
+        <div class="tech-grid" id="techGrid"></div>
+        <div class="control">
+          <header><span data-i18n="ctrl.deploy">Konuşlanma</span></header>
+          <div class="seg" id="deploySeg">
+            <button type="button" data-deploy="land" class="on" data-i18n="deploy.land">Kara</button>
+            <button type="button" data-deploy="marine" data-i18n="deploy.marine">Yüzer</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="saha">
+        <h2 data-i18n="panel.site">Saha ülkesi</h2>
+        <p class="hint" data-i18n="hint.site">Otorite notu ve 2025 toptan elektrik fiyatı seçilen ülkeye göre yazılır. Fiyat, kapasite ödemesi ve şebeke bedeli içermeyen enerji piyasası referansıdır.</p>
+        <div class="control">
+          <header><span data-i18n="ctrl.siteCountry">Ülke</span></header>
+          <select id="siteCountry"></select>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="saha">
+        <h2 data-i18n="panel.capacity">Kapasite</h2>
+        <div class="control"><header><span data-i18n="ctrl.modules">Modül sayısı</span><span id="v-modules">6</span></header>
+          <input id="modules" type="range" min="1" max="12" step="1" value="6" /></div>
+        <div class="control"><header><span data-i18n="ctrl.mwe">Modül net gücü</span><span id="v-mwe">77 MWe</span></header>
+          <input id="mwe" type="range" min="1" max="470" step="1" value="77" /></div>
+        <div class="control"><header><span data-i18n="ctrl.cf">Kapasite faktörü</span><span id="v-cf">%95</span></header>
+          <input id="cf" type="range" min="70" max="98" step="1" value="95" /></div>
+        <div class="control"><header><span data-i18n="ctrl.life">Tasarım ömrü</span><span id="v-life">60 yıl</span></header>
+          <input id="life" type="range" min="20" max="80" step="5" value="60" /></div>
+        <p class="hint" id="capacityHint"></p>
+      </section>
+
+      <section class="panel" data-panel="isletme" hidden>
+        <h2 data-i18n="panel.ops">İşletme parametreleri</h2>
+        <div class="control"><header><span data-i18n="ctrl.cycle">Yakıt çevrimi</span><span id="v-cycle">18 ay</span></header>
+          <input id="cycle" type="range" min="12" max="120" step="6" value="18" /></div>
+        <div class="control"><header><span data-i18n="ctrl.outage">Yenileme duruşu</span><span id="v-outage">10 gün</span></header>
+          <input id="outage" type="range" min="7" max="45" step="1" value="10" /></div>
+        <div class="control"><header><span data-i18n="ctrl.build">İnşaat süresi</span><span id="v-build">48 ay</span></header>
+          <input id="build" type="range" min="24" max="84" step="6" value="48" /></div>
+        <div class="control"><header><span data-i18n="ctrl.cool">Soğutma</span></header>
+          <div class="seg" id="coolSeg">
+            <button type="button" data-cool="wet" class="on" data-i18n="cool.wet">Islak kule</button>
+            <button type="button" data-cool="dry" data-i18n="cool.dry">Kuru soğutma</button>
+          </div>
+        </div>
+        <div class="control"><header><span data-i18n="ctrl.heat">Isı satışı payı</span><span id="v-heat">%0</span></header>
+          <input id="heat" type="range" min="0" max="40" step="5" value="0" /></div>
+        <p class="hint" data-i18n="hint.ops">Isı satışı, elektrik üretiminden ayrılan ısıl gücün bölgesel ısı veya proses ısısına verilmesidir. HTGR ve bazı tuz tasarımlarında daha yüksek pay mümkündür.</p>
+      </section>
+
+      <section class="panel" data-panel="pazar" hidden>
+        <h2 data-i18n="panel.econ">Ekonomi varsayımları</h2>
+        <div class="control"><header><span data-i18n="ctrl.price">Elektrik fiyatı</span>          <span id="v-price">$66/MWh</span></header>
+          <input id="price" type="range" min="30" max="180" step="1" value="66" /></div>
+        <div class="control"><header><span data-i18n="ctrl.heatPrice">Isı fiyatı</span><span id="v-heatPrice">$35/MWh</span></header>
+          <input id="heatPrice" type="range" min="10" max="80" step="1" value="35" /></div>
+        <div class="control"><header><span data-i18n="ctrl.overnight">Overnight maliyet</span><span id="v-overnight">$5.500/kWe</span></header>
+          <input id="overnight" type="range" min="2500" max="16000" step="10" value="5500" /></div>
+        <div class="control"><header><span data-i18n="ctrl.kind">Maliyet bazı</span></header>
+          <div class="seg" id="kindSeg">
+            <button type="button" data-kind="foak" class="on">FOAK</button>
+            <button type="button" data-kind="noak">NOAK</button>
+          </div>
+        </div>
+        <div class="control"><header><span data-i18n="ctrl.wacc">İskonto</span><span id="v-wacc">%7</span></header>
+          <input id="wacc" type="range" min="3" max="12" step="0.5" value="7" /></div>
+        <p class="hint" data-i18n="hint.econ">Overnight maliyet, finansman hariç gece yarısı inşa maliyetidir. FOAK ilk ünite, NOAK seri ünite varsayımıdır. 300 MWe sınıfı kamu aralığı yaklaşık 5.500–10.000 $/kWe’dir; teklif değildir.</p>
+      </section>
+    </aside>
+
+    <main>
+      <div class="kpis" id="kpis"></div>
+
+      <section class="panel brief" style="margin-bottom:14px">
+        <h2 data-i18n="panel.brief">Planlama özeti</h2>
+        <p class="hint" data-i18n="brief.lead">IAEA, SMR’yi tipik olarak 300 MWe’ye kadar, büyük ölçüde fabrikada üretilip sahada birleştirilen reaktör olarak tanımlar. Mikroreaktörler bu ailenin alt kümesidir; elektrik çıkışı tipik olarak 10 MWe’ye, ısıl güç 30 MWt’ye kadardır.</p>
+        <div class="brief-grid" id="briefCards"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <div class="toolbar">
+          <button type="button" id="playBtn" data-i18n="btn.play">Yılı oynat</button>
+          <button type="button" id="pdfBtn" data-i18n="btn.pdf">Senaryo özeti (PDF)</button>
+          <button type="button" class="secondary" id="exportBtn">JSON</button>
+          <button type="button" class="secondary" id="twinBtn" data-i18n="btn.twin">3B dijital ikiz</button>
+          <a class="secondary" href="smr-mobil.html" data-i18n="btn.mobile">Mobil ikiz</a>
+          <span class="week-label" id="weekLabel">Hafta 1</span>
+        </div>
+        <div class="plan-head">
+          <h2 data-i18n="panel.layout">Saha yerleşimi</h2>
+          <div class="plan-zoom">
+            <button type="button" id="planZoomOut">−</button>
+            <button type="button" id="planZoomFit" data-i18n="plan.fit">Sığdır</button>
+            <button type="button" id="planZoomIn">+</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="hint.layout">Yerleşim seçili senaryoyu metre ölçeğinde çizer. Korunan alan nükleer ada, türbin adası ve yakıt binasını; saha çevresi soğutma, şalt ve kuru depolamayı kapsar.</p>
+        <div class="plan-wrap" id="plan"></div>
+        <div class="legend" id="planLegend"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.calendar">Yakıt ve işletme takvimi</h2>
+        <div class="calendar" id="calendar"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.flow">Enerji ve saha akışı</h2>
+        <div class="flow" id="flow"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.regs">Lisans ve saha notları</h2>
+        <p class="hint" id="regsHint"></p>
+        <div id="regs" class="regs-wrap"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.catalogue">Katalog aileleri</h2>
+        <p class="hint" data-i18n="hint.catalogue">Temsilî tasarımlar IAEA SMR Technology Catalogue 2024 ve 2026 baskılarındaki kamuya açık planlama değerleridir. Seçilen aile vurgulanır.</p>
+        <div class="table-wrap" id="catalogueTable"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.econRef">Ekonomi ve takvim referansı</h2>
+        <p class="hint" data-i18n="hint.econRef">INL meta-analizi ve NREL ATB, 300 MWe sınıfı SMR için finansmansız overnight maliyeti ve saha inşaatından ticari işletmeye süreyi aralık olarak verir. Değerler 2030 civarı sonraki ticari ünite varsayımına yakındır; FOAK primi ayrıca uygulanır.</p>
+        <div class="table-wrap" id="econRefTable"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.marketRef">Ülke piyasası ve otorite</h2>
+        <p class="hint" data-i18n="hint.marketRef">2025 yıllık toptan enerji fiyatları. Kanada için ulusal tek fiyat yoktur; Alberta havuz fiyatı ayrıca yazılır. 2026 ikinci yarısında bazı Avrupa piyasaları yükselmiştir.</p>
+        <div class="table-wrap" id="marketTable"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.uses">Isı, yüzer saha ve mikro konuşlanma</h2>
+        <div class="use-grid" id="useCards"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:14px">
+        <h2 data-i18n="panel.sources">Kaynaklar</h2>
+        <ul class="sources" id="sourceList"></ul>
+      </section>
+
+      <div class="grid-3">
+        <section class="panel"><h2 data-i18n="panel.alerts">Uyarılar</h2><div class="alerts" id="alerts"></div></section>
+        <section class="panel"><h2 data-i18n="panel.econBox">Ekonomi</h2><div id="econ"></div></section>
+        <section class="panel"><h2 data-i18n="panel.opsBox">Operasyon</h2><div id="ops"></div></section>
+      </div>
+    </main>
+  </div>
+  </div>
+  </div>
+
+  <div id="twinOverlay" class="twin-overlay" hidden>
+    <div class="twin-bar">
+      <strong data-i18n="twin.title">3B dijital ikiz</strong>
+      <span id="twinMeta"></span>
+      <a class="twin-blend" href="smr-blend.html" data-i18n="twin.blend">Blend sahnesi</a>
+      <a class="twin-blend" href="smr-mobil.html" data-i18n="btn.mobile">Mobil ikiz</a>
+      <button type="button" id="twinClose" data-i18n="twin.close">Kapat</button>
+    </div>
+    <canvas id="twinCanvas"></canvas>
+    <div id="twinLabels" class="twin-labels"></div>
+    <div id="twinLegend" class="twin-legend"></div>
+    <div id="twinTip" class="twin-tip" hidden></div>
+    <div class="twin-tools">
+      <button type="button" id="twinFit" data-i18n="plan.fit">Sığdır</button>
+    </div>
+    <p class="twin-hint" data-i18n="twin.hint">Sürükle: döndür · Shift: kaydır · Tekerlek: yaklaş</p>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="glb-loader.js"></script>
+  <script src="i18n.js"></script>
+  <script src="twin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

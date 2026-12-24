@@ -1,0 +1,1 @@
+"""NUCLEAN SMR bilgi platformu."""

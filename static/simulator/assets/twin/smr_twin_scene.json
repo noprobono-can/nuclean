@@ -1,0 +1,86 @@
+{
+  "zones": [
+    {
+      "id": "ni",
+      "prefix": "ni_",
+      "label": "Nükleer ada"
+    },
+    {
+      "id": "htgr",
+      "prefix": "htgr_",
+      "label": "HTGR adası"
+    },
+    {
+      "id": "micro",
+      "prefix": "micro_",
+      "label": "Mikro saha"
+    },
+    {
+      "id": "tb",
+      "prefix": "tb__",
+      "label": "Türbin adası"
+    },
+    {
+      "id": "cool",
+      "prefix": "cool_",
+      "label": "Soğutma"
+    },
+    {
+      "id": "bop",
+      "prefix": "bop_",
+      "label": "Yardımcı tesisler"
+    },
+    {
+      "id": "swyd",
+      "prefix": "swyd__",
+      "label": "Şalt sahası"
+    },
+    {
+      "id": "isfsi",
+      "prefix": "isfsi__",
+      "label": "ISFSI"
+    }
+  ],
+  "assets": [
+    {
+      "id": "ni",
+      "prefix": "ni_",
+      "label": "Nükleer ada"
+    },
+    {
+      "id": "htgr",
+      "prefix": "htgr_",
+      "label": "HTGR adası"
+    },
+    {
+      "id": "micro",
+      "prefix": "micro_",
+      "label": "Mikro saha"
+    },
+    {
+      "id": "tb",
+      "prefix": "tb__",
+      "label": "Türbin adası"
+    },
+    {
+      "id": "cool",
+      "prefix": "cool_",
+      "label": "Soğutma"
+    },
+    {
+      "id": "bop",
+      "prefix": "bop_",
+      "label": "Yardımcı tesisler"
+    },
+    {
+      "id": "swyd",
+      "prefix": "swyd__",
+      "label": "Şalt sahası"
+    },
+    {
+      "id": "isfsi",
+      "prefix": "isfsi__",
+      "label": "ISFSI"
+    }
+  ]
+}

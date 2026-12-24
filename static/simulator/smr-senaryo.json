@@ -1,0 +1,233 @@
+{
+  "state": {
+    "tech": "ipwr",
+    "modules": 4,
+    "mwe": 77,
+    "cf": 95,
+    "life": 60,
+    "cycle": 18,
+    "outage": 10,
+    "build": 48,
+    "deploy": "land",
+    "cool": "wet",
+    "heat": 0,
+    "price": 85,
+    "heatPrice": 35,
+    "overnight": 5500,
+    "kind": "foak",
+    "wacc": 7,
+    "site": "TR",
+    "preset": "custom"
+  },
+  "result": {
+    "tech": {
+      "id": "ipwr",
+      "tr": "İntegral PWR",
+      "en": "Integral PWR",
+      "mwe": 77,
+      "mwt": 250,
+      "cf": 95,
+      "cycle": 18,
+      "outage": 10,
+      "life": 60,
+      "overnight": 5500,
+      "noak": 0.72,
+      "heatMax": 15,
+      "staff": 22,
+      "island": 42,
+      "noteTr": "Havuz içinde çok modüllü integral PWR. Ortak kontrol odası.",
+      "noteEn": "Multi-module integral PWR in a shared pool. Common control room."
+    },
+    "net": 308,
+    "mwh": 2563176,
+    "heatMwh": 0,
+    "revenue": 217869960,
+    "capex": 1897280000.0000002,
+    "opex": 39601408,
+    "fuel": 17942232,
+    "lcoe": 79.39242867177715,
+    "payback": 11.833864832673763,
+    "staff": 102,
+    "siteM2": 30681,
+    "cash": 160326320,
+    "overnight": 6160.000000000001,
+    "heatShare": 0
+  },
+  "layout": {
+    "rooms": [
+      {
+        "id": "sec",
+        "name": "Güvenlik",
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "d": 16,
+        "fill": "#8a7a4a",
+        "h3": 6,
+        "zone": "oca"
+      },
+      {
+        "id": "admin",
+        "name": "İdare / eğitim",
+        "x": 32,
+        "y": 0,
+        "w": 36,
+        "d": 16,
+        "fill": "#c9b56a",
+        "h3": 7,
+        "zone": "oca"
+      },
+      {
+        "id": "wh",
+        "name": "Depo",
+        "x": 72,
+        "y": 0,
+        "w": 28,
+        "d": 16,
+        "fill": "#7a846c",
+        "h3": 7,
+        "zone": "oca"
+      },
+      {
+        "id": "rx0",
+        "name": "Modül 1",
+        "x": 8,
+        "y": 28,
+        "w": 22,
+        "d": 20,
+        "fill": "#3d8fd1",
+        "h3": 16,
+        "zone": "ni"
+      },
+      {
+        "id": "rx1",
+        "name": "Modül 2",
+        "x": 36,
+        "y": 28,
+        "w": 22,
+        "d": 20,
+        "fill": "#3d8fd1",
+        "h3": 16,
+        "zone": "ni"
+      },
+      {
+        "id": "rx2",
+        "name": "Modül 3",
+        "x": 64,
+        "y": 28,
+        "w": 22,
+        "d": 20,
+        "fill": "#3d8fd1",
+        "h3": 16,
+        "zone": "ni"
+      },
+      {
+        "id": "rx3",
+        "name": "Modül 4",
+        "x": 92,
+        "y": 28,
+        "w": 22,
+        "d": 20,
+        "fill": "#3d8fd1",
+        "h3": 16,
+        "zone": "ni"
+      },
+      {
+        "id": "cr",
+        "name": "Kontrol",
+        "x": 132,
+        "y": 28,
+        "w": 24,
+        "d": 18,
+        "fill": "#5b8aa8",
+        "h3": 10,
+        "zone": "ni"
+      },
+      {
+        "id": "fuel",
+        "name": "Yakıt / havuz",
+        "x": 132,
+        "y": 50,
+        "w": 24,
+        "d": 22,
+        "fill": "#8b6bb0",
+        "h3": 12,
+        "zone": "ni"
+      },
+      {
+        "id": "rw",
+        "name": "Radyoaktif atık",
+        "x": 132,
+        "y": 76,
+        "w": 24,
+        "d": 16,
+        "fill": "#6a7a68",
+        "h3": 8,
+        "zone": "ni"
+      },
+      {
+        "id": "tb",
+        "name": "Türbin",
+        "x": 8,
+        "y": 72,
+        "w": 120,
+        "d": 22,
+        "fill": "#3d9a72",
+        "h3": 12,
+        "zone": "ci"
+      },
+      {
+        "id": "el",
+        "name": "Elektrik",
+        "x": 132,
+        "y": 72,
+        "w": 22,
+        "d": 22,
+        "fill": "#c17a48",
+        "h3": 8,
+        "zone": "ci"
+      },
+      {
+        "id": "cool",
+        "name": "Soğutma kuleleri",
+        "x": 8,
+        "y": 100,
+        "w": 48,
+        "d": 20,
+        "fill": "#4a90a4",
+        "h3": 10,
+        "zone": "site"
+      },
+      {
+        "id": "swyd",
+        "name": "Şalt sahası",
+        "x": 62,
+        "y": 100,
+        "w": 40,
+        "d": 20,
+        "fill": "#d4c49a",
+        "h3": 6,
+        "zone": "site"
+      },
+      {
+        "id": "isfsi",
+        "name": "ISFSI",
+        "x": 108,
+        "y": 100,
+        "w": 28,
+        "d": 20,
+        "fill": "#8a6a4a",
+        "h3": 5,
+        "zone": "site"
+      }
+    ],
+    "w": 166,
+    "h": 130,
+    "pa": {
+      "x": 4,
+      "y": 24,
+      "w": 160,
+      "d": 100
+    }
+  }
+}

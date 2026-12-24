@@ -1,0 +1,7 @@
+streamlit>=1.40
+feedparser
+requests
+beautifulsoup4
+pandas
+deep-translator
+reportlab
